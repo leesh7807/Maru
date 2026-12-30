@@ -8,6 +8,7 @@ body {
   height: 100dvh;
   overflow: clip;
   background: #faf9f7;
+  user-select: none;
 }
 
 .workspace[data-panning] {
@@ -32,4 +33,10 @@ body {
   left: 0;
   transform: translate(var(--workspace-origin-x), var(--workspace-origin-y)) scale(var(--workspace-scale));
   transform-origin: 0 0;
+}
+
+.workspace-line-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
 }

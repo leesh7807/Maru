@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, PointerEvent, ReactNode, SetStateAction } from 'react';
+import { LinePreview } from './drawing/LinePreview';
+import type { LineSmoothingOptions } from './drawing/lineSmoothing';
+import { useLineGesture } from './drawing/useLineGesture';
 import { panWorkspaceViewport, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
 import type { WorkspaceViewport } from './workspaceViewport';
 import './workspaceCanvas.css';
@@ -12,13 +15,16 @@ type PanGesture = {
 type WorkspaceCanvasProps = {
   viewport: WorkspaceViewport;
   setViewport: Dispatch<SetStateAction<WorkspaceViewport>>;
+  lineSmoothing?: LineSmoothingOptions;
   children: ReactNode;
 };
 
-export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCanvasProps) {
+export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children }: WorkspaceCanvasProps) {
   const workspaceRef = useRef<HTMLElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
   const [isPanning, setIsPanning] = useState(false);
+  const { pointsInWorkspace, hasActiveLineGesture, startLine, extendLine, finishLine, cancelLine, preventClickAfterLine } =
+    useLineGesture(viewport, lineSmoothing);
 
   useEffect(() => {
     const workspace = workspaceRef.current;
@@ -27,7 +33,7 @@ export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCa
     const zoomFromWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
-      if (panGesture.current) return;
+      if (panGesture.current || hasActiveLineGesture()) return;
 
       const { left, top, height } = workspace.getBoundingClientRect();
       const pointerInViewport = { x: event.clientX - left, y: event.clientY - top };
@@ -41,7 +47,7 @@ export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCa
 
     workspace.addEventListener('wheel', zoomFromWheel, { passive: false });
     return () => workspace.removeEventListener('wheel', zoomFromWheel);
-  }, [setViewport]);
+  }, [hasActiveLineGesture, setViewport]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || panGesture.current || event.target !== event.currentTarget) return;
@@ -86,6 +92,11 @@ export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCa
     }
   }
 
+  function cancelPointerGesture(event: PointerEvent<HTMLElement>) {
+    cancelLine(event);
+    stopPanning(event);
+  }
+
   const viewportStyle = {
     '--workspace-origin-x': `${viewport.originInViewport.x}px`,
     '--workspace-origin-y': `${viewport.originInViewport.y}px`,
@@ -100,16 +111,28 @@ export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCa
       data-panning={isPanning || undefined}
       style={viewportStyle}
       onContextMenu={(event) => event.preventDefault()}
-      onPointerDown={startPanning}
-      onPointerMove={moveViewportToPointer}
+      onClickCapture={preventClickAfterLine}
+      onPointerDown={(event) => {
+        if (panGesture.current || hasActiveLineGesture()) return;
+        if (event.button === 0) startLine(event);
+        if (event.button === 2) startPanning(event);
+      }}
+      onPointerMove={(event) => {
+        extendLine(event);
+        moveViewportToPointer(event);
+      }}
       onPointerUp={(event) => {
+        finishLine(event);
         moveViewportToPointer(event);
         stopPanning(event);
       }}
-      onPointerCancel={stopPanning}
-      onLostPointerCapture={stopPanning}
+      onPointerCancel={cancelPointerGesture}
+      onLostPointerCapture={cancelPointerGesture}
     >
-      <div className="workspace-plane">{children}</div>
+      <div className="workspace-plane">
+        {children}
+        <LinePreview pointsInWorkspace={pointsInWorkspace} />
+      </div>
     </main>
   );
 }
