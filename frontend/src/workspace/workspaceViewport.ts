@@ -20,6 +20,13 @@ export function workspacePointAtViewportPoint(viewport: WorkspaceViewport, point
   };
 }
 
+export function viewportPointAtWorkspacePoint(viewport: WorkspaceViewport, pointInWorkspace: ViewportPoint) {
+  return {
+    x: viewport.originInViewport.x + pointInWorkspace.x * viewport.scale,
+    y: viewport.originInViewport.y + pointInWorkspace.y * viewport.scale,
+  };
+}
+
 export function panWorkspaceViewport(viewport: WorkspaceViewport, deltaInViewport: ViewportPoint): WorkspaceViewport {
   return {
     ...viewport,

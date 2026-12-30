@@ -1,82 +1,128 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { SourceVideoPreview } from './SourceVideoPreview';
 import './source.css';
 
 type SourceViewerProps = {
   name: string;
+  openingPointInViewport: { x: number; y: number };
   stream: MediaStream | undefined;
-  isChoosingTab: boolean;
-  message: string;
   onClose: () => void;
-  onShareAgain: () => void;
   onStopSharing: () => void;
-  onRemoveSource: () => void;
 };
+
+const outsideClickToleranceInPixels = 5;
 
 export function SourceViewer({
   name,
+  openingPointInViewport,
   stream,
-  isChoosingTab,
-  message,
   onClose,
-  onShareAgain,
   onStopSharing,
-  onRemoveSource,
 }: SourceViewerProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const viewerRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+
+    viewer.focus({ preventScroll: true });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const { left, top, width, height } = viewer.getBoundingClientRect();
+    const offsetX = openingPointInViewport.x - left - width / 2;
+    const offsetY = openingPointInViewport.y - top - height / 2;
+    const animation = viewer.animate([
+      { transform: `translate(${offsetX}px, ${offsetY}px) scale(0.26)`, opacity: 0.45 },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    ], {
+      duration: 220,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+    return () => animation.cancel();
+  }, [openingPointInViewport]);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+    const viewer = viewerRef.current;
+    if (!viewer) return;
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !stream) return;
+    let outsidePress: { pointerId: number; button: number; x: number; y: number } | null = null;
 
-    video.srcObject = stream;
-    return () => { video.srcObject = null; };
-  }, [stream]);
+    const rememberOutsidePress = (event: PointerEvent) => {
+      const { target, pointerId, button, clientX: x, clientY: y } = event;
+      outsidePress = (button === 0 || button === 2) && target instanceof Node && !viewer.contains(target)
+        ? { pointerId, button, x, y }
+        : null;
+    };
 
-  function closeViewer() {
-    dialogRef.current?.close();
-    onClose();
-  }
+    const discardOutsideDrag = (event: PointerEvent) => {
+      if (outsidePress?.pointerId !== event.pointerId) return;
+      if (Math.hypot(event.clientX - outsidePress.x, event.clientY - outsidePress.y) > outsideClickToleranceInPixels) {
+        outsidePress = null;
+      }
+    };
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (outsidePress?.pointerId !== event.pointerId) return;
+      discardOutsideDrag(event);
+
+      const press = outsidePress;
+      outsidePress = null;
+      if (press?.button === event.button && event.target instanceof Node && !viewer.contains(event.target)) {
+        onClose();
+      }
+    };
+
+    const cancelOutsidePress = (event: PointerEvent) => {
+      if (outsidePress?.pointerId === event.pointerId) outsidePress = null;
+    };
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector(':popover-open')) return;
+      event.preventDefault();
+      const marker = document.querySelector<HTMLElement>('[aria-controls="source-viewer"]');
+      onClose();
+      window.requestAnimationFrame(() => marker?.focus({ preventScroll: true }));
+    };
+
+    document.addEventListener('pointerdown', rememberOutsidePress, true);
+    document.addEventListener('pointermove', discardOutsideDrag, true);
+    document.addEventListener('pointerup', closeOnOutsideClick, true);
+    document.addEventListener('pointercancel', cancelOutsidePress, true);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', rememberOutsidePress, true);
+      document.removeEventListener('pointermove', discardOutsideDrag, true);
+      document.removeEventListener('pointerup', closeOnOutsideClick, true);
+      document.removeEventListener('pointercancel', cancelOutsidePress, true);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
 
   return (
-    <dialog
-      ref={dialogRef}
+    <section
+      ref={viewerRef}
+      id="source-viewer"
       className="source-viewer"
-      aria-labelledby="source-viewer-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        closeViewer();
-      }}
+      data-view={stream ? 'content' : 'record'}
+      role="dialog"
+      aria-label={name}
+      tabIndex={-1}
     >
-      <header className="source-viewer-header">
-        <h1 id="source-viewer-title">{name}</h1>
-        <div className="source-viewer-actions">
-          {stream && <button type="button" onClick={onStopSharing}>공유 종료</button>}
-          <button type="button" onClick={closeViewer}>닫기</button>
+      {stream ? (
+        <>
+          <div className="source-viewer-content">
+            <SourceVideoPreview name={name} stream={stream} />
+          </div>
+          <div className="source-viewer-actions">
+            <button type="button" className="source-stop-sharing" aria-label="공유 중지" onClick={onStopSharing}>중지</button>
+          </div>
+        </>
+      ) : (
+        <div className="source-record">
+          <h1>{name}</h1>
+          <p>공유가 끝났어요.</p>
         </div>
-      </header>
-      <div className="source-viewer-panels">
-        <section className="source-preview" aria-label="원본">
-          {stream ? (
-            <video ref={videoRef} aria-label={name} autoPlay muted playsInline />
-          ) : (
-            <div className="source-preview-empty">
-              <p>탭 공유가 종료되었어요.</p>
-              <button type="button" disabled={isChoosingTab} onClick={onShareAgain}>
-                {isChoosingTab ? '탭 선택 중' : '다시 공유'}
-              </button>
-              <button type="button" disabled={isChoosingTab} onClick={onRemoveSource}>원본 자리 지우기</button>
-            </div>
-          )}
-          {message && <p className="source-preview-feedback" role="status">{message}</p>}
-        </section>
-        <section className="source-excerpts" aria-label="발췌 조각" />
-      </div>
-    </dialog>
+      )}
+    </section>
   );
 }

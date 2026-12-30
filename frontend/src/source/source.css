@@ -3,119 +3,132 @@
   --source-ink: #302e2c;
   --source-boundary: #e6e2dc;
   --source-stroke: #655b53;
-  font-family: Pretendard, "Malgun Gothic", sans-serif;
+  --source-live: #b7323b;
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
 }
-
-.source-viewer button,
-.source-marker {
-  font: inherit;
-  font-size: 14px;
-  color: var(--source-ink);
-}
-
-.source-viewer button {
-  padding: 6px 10px;
-  border: 1px solid var(--source-boundary);
-  border-radius: 4px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.source-viewer button:hover { background: #eeebe7; }
-
-.source-viewer button:disabled { opacity: 0.55; cursor: default; }
 
 .source-marker {
   display: flex;
   align-items: center;
+  gap: 7px;
   box-sizing: border-box;
   width: 160px;
   min-height: 35px;
   padding: 5px 9px;
   border: 1px dashed var(--source-stroke);
   background: var(--source-surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--source-ink);
   text-align: start;
 }
 
+.source-live-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--source-live);
+}
+
 .source-viewer {
+  --source-viewer-gutter: 48px;
+  --source-viewer-actions-height: 48px;
+  position: fixed;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
   box-sizing: border-box;
-  width: min(1040px, calc(100vw - 48px));
-  height: min(680px, calc(100dvh - 48px));
+  width: min(340px, calc(100vw - var(--source-viewer-gutter)));
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--source-boundary);
   border-radius: 10px;
   background: var(--source-surface);
   color: var(--source-ink);
+  box-shadow: 0 4px 14px rgb(48 46 44 / 10%);
 }
 
-.source-viewer[open] {
+.source-viewer[data-view='content'] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--source-viewer-actions-height);
+  width: min(84vw, calc(84dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
 }
 
-.source-viewer::backdrop { background: rgb(48 46 44 / 15%); }
+.source-viewer:focus-visible { outline: 1px solid var(--source-boundary); outline-offset: 1px; }
 
-.source-viewer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--source-boundary);
-}
-
-.source-viewer-header h1 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.source-viewer-actions { display: flex; gap: 6px; }
-
-.source-viewer-panels {
+.source-viewer-content {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
   min-height: 0;
+  padding: clamp(8px, 1vw, 16px);
 }
 
 .source-preview {
   position: relative;
-  display: grid;
-  align-items: center;
-  overflow: auto;
-  border-right: 1px solid var(--source-boundary);
-  background: #f0eeeb;
+  overflow: hidden;
 }
 
-.source-excerpts { min-width: 0; }
+.source-preview[data-panning] { cursor: grabbing; }
 
 .source-preview video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 0;
   object-fit: contain;
+  pointer-events: none;
 }
 
-.source-preview-empty {
-  padding: 14px;
-  text-align: center;
-  font-size: 14px;
+.source-viewer-actions {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--source-viewer-actions-height);
+  padding-inline: 10px;
 }
 
-.source-preview-empty p { margin: 0 0 10px; }
-.source-preview-empty button { margin: 3px; }
-
-.source-preview-feedback {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
-  margin: 0;
-  padding: 8px 10px;
+.source-stop-sharing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
   border: 1px solid var(--source-boundary);
   border-radius: 5px;
   background: var(--source-surface);
-  color: var(--source-ink);
+  color: var(--source-live);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.source-stop-sharing:hover { border-color: var(--source-live); }
+.source-stop-sharing:focus-visible { outline: 2px solid var(--source-live); outline-offset: 2px; }
+
+.source-stop-sharing::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.source-record {
+  padding: 15px 15px 16px;
   font-size: 13px;
 }
+
+.source-record h1 {
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.source-record p { margin: 0; color: var(--source-stroke); }

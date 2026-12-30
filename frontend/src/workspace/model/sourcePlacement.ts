@@ -1,8 +1,11 @@
 type WorkspacePoint = { x: number; y: number };
 
+export const defaultBrowserTabSourceName = '브라우저 탭';
+
 export type TemporarySourcePlacement = {
   id: string;
   name: string;
+  title?: string;
   kind: 'browser-tab';
   positionInWorkspace: WorkspacePoint;
 };
@@ -19,5 +22,5 @@ export function placeBrowserTabSource(
     positionInWorkspace.y += 48;
   }
 
-  return { id: sourceId, kind: 'browser-tab', name: '공유한 Chrome 탭', positionInWorkspace };
+  return { id: sourceId, kind: 'browser-tab', name: defaultBrowserTabSourceName, positionInWorkspace };
 }
