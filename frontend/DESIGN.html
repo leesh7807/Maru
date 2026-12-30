@@ -13,6 +13,7 @@
       --text-secondary: #6b6560;
       --boundary: #e6e2dc;
       --stroke: #655b53;
+      --source-live: #b7323b;
       --stroke-width: 1.7px;
       --connection-opacity: 0.66;
       --excerpt-size: 20px;
@@ -62,12 +63,28 @@
     .source-box {
       display: inline-flex;
       align-items: center;
+      gap: 7px;
       width: min(100%, 10rem);
       min-height: 35px;
       padding: 5px 9px;
       border: 1px solid var(--stroke);
     }
     .temporary-source { border-style: dashed; }
+    .source-live-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--source-live); }
+
+    .source-viewer-actions { display: flex; justify-content: flex-end; align-items: center; min-height: 48px; padding-inline: 10px; }
+    .source-stop-sharing {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding-inline: 12px;
+      border: 1px solid var(--boundary);
+      border-radius: 5px;
+      color: var(--source-live);
+      font-weight: 600;
+    }
+    .source-stop-sharing::before { width: 10px; height: 10px; border-radius: 1px; background: currentColor; content: ''; }
 
     .first-guide {
       display: flex;
@@ -79,16 +96,6 @@
 
     .wordmark { font-size: 28px; font-weight: 680; line-height: 1; letter-spacing: -0.07em; }
     .guide-connection { width: 42px; height: var(--stroke-width); border-radius: 20px; background: var(--stroke); opacity: var(--connection-opacity); }
-
-    .workspace-status {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 7px 20px;
-      border-top: 1px solid var(--boundary);
-      padding: 9px 0;
-    }
 
     .object-status { display: flex; flex-wrap: wrap; gap: 4px 11px; }
     .object-name { color: var(--text-primary); font-weight: 590; }
@@ -185,8 +192,8 @@
             <dd class="interface"><span class="source-box">식물 관찰 노트</span></dd>
           </div>
           <div class="sample-row">
-            <dt>임시 원본</dt>
-            <dd class="interface"><span class="source-box temporary-source">공유한 Chrome 탭</span></dd>
+            <dt>임시 원본 · 공유 중</dt>
+            <dd class="interface"><span class="source-box temporary-source"><span class="source-live-dot" aria-hidden="true"></span>브라우저 탭</span></dd>
           </div>
         </dl>
       </figure>
@@ -199,13 +206,16 @@
         </div>
       </figure>
       <figure class="placement-example">
-        <figcaption>하단 정보</figcaption>
-        <div class="workspace-status metadata">
-          <span class="object-status">
-            <span class="object-name">문장 조각</span>
-            <span class="object-source"><span>출처</span><span class="source-name">식물 관찰 노트</span><span>· 4쪽</span></span>
-          </span>
-          <span>로그인</span>
+        <figcaption>공유 원본 창 하단</figcaption>
+        <div class="source-viewer-actions interface">
+          <span class="source-stop-sharing">중지</span>
+        </div>
+      </figure>
+      <figure class="placement-example">
+        <figcaption>작업면 하단 객체 정보</figcaption>
+        <div class="object-status metadata">
+          <span class="object-name">문장 조각</span>
+          <span class="object-source"><span>출처</span><span class="source-name">식물 관찰 노트</span><span>· 4쪽</span></span>
         </div>
       </figure>
     </section>
