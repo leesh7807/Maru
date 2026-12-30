@@ -1,23 +1,25 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { SourceVideoPreview } from './SourceVideoPreview';
-import './source.css';
+import type { ReactNode } from 'react';
+import './sourceViewer.css';
 
 type SourceViewerProps = {
   name: string;
-  openingPointInViewport: { x: number; y: number };
-  stream: MediaStream | undefined;
+  openingPointInView: { x: number; y: number };
+  recordContent: ReactNode;
+  content?: { preview: ReactNode; actions: ReactNode };
   onClose: () => void;
-  onStopSharing: () => void;
+  onCloseFromKeyboard: () => void;
 };
 
 const outsideClickToleranceInPixels = 5;
 
 export function SourceViewer({
   name,
-  openingPointInViewport,
-  stream,
+  openingPointInView,
+  recordContent,
+  content,
   onClose,
-  onStopSharing,
+  onCloseFromKeyboard,
 }: SourceViewerProps) {
   const viewerRef = useRef<HTMLElement>(null);
 
@@ -29,8 +31,8 @@ export function SourceViewer({
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const { left, top, width, height } = viewer.getBoundingClientRect();
-    const offsetX = openingPointInViewport.x - left - width / 2;
-    const offsetY = openingPointInViewport.y - top - height / 2;
+    const offsetX = openingPointInView.x - left - width / 2;
+    const offsetY = openingPointInView.y - top - height / 2;
     const animation = viewer.animate([
       { transform: `translate(${offsetX}px, ${offsetY}px) scale(0.26)`, opacity: 0.45 },
       { transform: 'translate(0, 0) scale(1)', opacity: 1 },
@@ -39,7 +41,7 @@ export function SourceViewer({
       easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
     });
     return () => animation.cancel();
-  }, [openingPointInViewport]);
+  }, [openingPointInView]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -79,9 +81,7 @@ export function SourceViewer({
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector(':popover-open')) return;
       event.preventDefault();
-      const marker = document.querySelector<HTMLElement>('[aria-controls="source-viewer"]');
-      onClose();
-      window.requestAnimationFrame(() => marker?.focus({ preventScroll: true }));
+      onCloseFromKeyboard();
     };
 
     document.addEventListener('pointerdown', rememberOutsidePress, true);
@@ -96,33 +96,24 @@ export function SourceViewer({
       document.removeEventListener('pointercancel', cancelOutsidePress, true);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [onClose]);
+  }, [onClose, onCloseFromKeyboard]);
 
   return (
     <section
       ref={viewerRef}
       id="source-viewer"
       className="source-viewer"
-      data-view={stream ? 'content' : 'record'}
+      data-view={content ? 'content' : 'record'}
       role="dialog"
       aria-label={name}
       tabIndex={-1}
     >
-      {stream ? (
+      {content ? (
         <>
-          <div className="source-viewer-content">
-            <SourceVideoPreview name={name} stream={stream} />
-          </div>
-          <div className="source-viewer-actions">
-            <button type="button" className="source-stop-sharing" aria-label="공유 중지" onClick={onStopSharing}>중지</button>
-          </div>
+          <div className="source-viewer-content">{content.preview}</div>
+          <div className="source-viewer-actions">{content.actions}</div>
         </>
-      ) : (
-        <div className="source-record">
-          <h1>{name}</h1>
-          <p>공유가 끝났어요.</p>
-        </div>
-      )}
+      ) : recordContent}
     </section>
   );
 }

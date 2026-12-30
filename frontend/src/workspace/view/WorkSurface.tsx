@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, PointerEvent, ReactNode, SetStateAction } from 'react';
-import { LinePreview } from '../drawing/LinePreview';
-import type { DrawingCanvas } from '../drawing/drawingCanvas';
-import type { LineSmoothingOptions } from '../drawing/lineSmoothing';
-import { useStrokeDrawing } from '../drawing/useStrokeDrawing';
-import { panWorkspaceViewport, workspacePointAtViewportPoint, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
-import type { WorkspaceViewport } from './workspaceViewport';
-import './workspaceCanvas.css';
+import { LinePreview } from '../../drawing/LinePreview';
+import type { DrawingCanvas } from '../../drawing/drawingCanvas';
+import type { LineSmoothingOptions } from '../../drawing/lineSmoothing';
+import { useStrokeDrawing } from '../../drawing/useStrokeDrawing';
+import { panWorkSurface, toWorkspacePoint, zoomWorkSurfaceAtPoint } from './workSurfaceCoordinates';
+import type { WorkSurfaceOffsetAndScale } from './workSurfaceCoordinates';
+import './workSurface.css';
 
 type PanGesture = {
   pointerId: number;
   lastPointerOnScreen: { x: number; y: number };
 };
 
-type WorkspaceCanvasProps = {
-  viewport: WorkspaceViewport;
-  setViewport: Dispatch<SetStateAction<WorkspaceViewport>>;
+type WorkSurfaceProps = {
+  offsetAndScale: WorkSurfaceOffsetAndScale;
+  setOffsetAndScale: Dispatch<SetStateAction<WorkSurfaceOffsetAndScale>>;
   lineSmoothing?: LineSmoothingOptions;
   children: ReactNode;
 };
 
-export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children }: WorkspaceCanvasProps) {
-  const workspaceRef = useRef<HTMLElement>(null);
+export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, children }: WorkSurfaceProps) {
+  const surfaceRef = useRef<HTMLElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const drawingCanvas: DrawingCanvas = {
@@ -29,7 +29,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
       const bounds = element.getBoundingClientRect();
       return {
         bounds,
-        toCanvasPoint: ({ x, y }) => workspacePointAtViewportPoint(viewport, { x: x - bounds.left, y: y - bounds.top }),
+        toCanvasPoint: ({ x, y }) => toWorkspacePoint(offsetAndScale, { x: x - bounds.left, y: y - bounds.top }),
       };
     },
   };
@@ -37,27 +37,27 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
   const { isDrawing } = drawing;
 
   useEffect(() => {
-    const workspace = workspaceRef.current;
-    if (!workspace) return;
+    const surface = surfaceRef.current;
+    if (!surface) return;
 
     const zoomFromWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
       if (panGesture.current || isDrawing()) return;
 
-      const { left, top, height } = workspace.getBoundingClientRect();
-      const pointerInViewport = { x: event.clientX - left, y: event.clientY - top };
+      const { left, top, height } = surface.getBoundingClientRect();
+      const pointerInView = { x: event.clientX - left, y: event.clientY - top };
       let deltaInPixels = event.deltaY;
       if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) deltaInPixels *= 16;
       if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) deltaInPixels *= height;
 
       const scaleFactor = Math.exp(-deltaInPixels * 0.0015);
-      setViewport((current) => zoomWorkspaceAtViewportPoint(current, pointerInViewport, scaleFactor));
+      setOffsetAndScale((current) => zoomWorkSurfaceAtPoint(current, pointerInView, scaleFactor));
     };
 
-    workspace.addEventListener('wheel', zoomFromWheel, { passive: false });
-    return () => workspace.removeEventListener('wheel', zoomFromWheel);
-  }, [isDrawing, setViewport]);
+    surface.addEventListener('wheel', zoomFromWheel, { passive: false });
+    return () => surface.removeEventListener('wheel', zoomFromWheel);
+  }, [isDrawing, setOffsetAndScale]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || panGesture.current || event.target !== event.currentTarget) return;
@@ -81,7 +81,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
     }
   }
 
-  function moveViewportToPointer(event: PointerEvent<HTMLElement>) {
+  function panToPointer(event: PointerEvent<HTMLElement>) {
     const gesture = panGesture.current;
     if (gesture?.pointerId !== event.pointerId) return;
 
@@ -91,14 +91,14 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
     }
 
     const pointerOnScreen = { x: event.clientX, y: event.clientY };
-    const deltaInViewport = {
+    const deltaInView = {
       x: pointerOnScreen.x - gesture.lastPointerOnScreen.x,
       y: pointerOnScreen.y - gesture.lastPointerOnScreen.y,
     };
     gesture.lastPointerOnScreen = pointerOnScreen;
 
-    if (deltaInViewport.x !== 0 || deltaInViewport.y !== 0) {
-      setViewport((current) => panWorkspaceViewport(current, deltaInViewport));
+    if (deltaInView.x !== 0 || deltaInView.y !== 0) {
+      setOffsetAndScale((current) => panWorkSurface(current, deltaInView));
     }
   }
 
@@ -107,19 +107,19 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
     stopPanning(event);
   }
 
-  const viewportStyle = {
-    '--workspace-origin-x': `${viewport.originInViewport.x}px`,
-    '--workspace-origin-y': `${viewport.originInViewport.y}px`,
-    '--workspace-scale': viewport.scale,
+  const surfaceStyle = {
+    '--workspace-origin-x': `${offsetAndScale.offsetInView.x}px`,
+    '--workspace-origin-y': `${offsetAndScale.offsetInView.y}px`,
+    '--workspace-scale': offsetAndScale.scale,
   } as CSSProperties;
 
   return (
     <main
-      ref={workspaceRef}
+      ref={surfaceRef}
       className="workspace"
       aria-label="마루 작업 공간"
       data-panning={isPanning || undefined}
-      style={viewportStyle}
+      style={surfaceStyle}
       onContextMenu={(event) => event.preventDefault()}
       onClickCapture={drawing.preventClickAfterStroke}
       onPointerDown={(event) => {
@@ -129,11 +129,11 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
       }}
       onPointerMove={(event) => {
         drawing.extendStroke(event);
-        moveViewportToPointer(event);
+        panToPointer(event);
       }}
       onPointerUp={(event) => {
         drawing.finishStroke(event);
-        moveViewportToPointer(event);
+        panToPointer(event);
         stopPanning(event);
       }}
       onPointerCancel={cancelPointerGesture}

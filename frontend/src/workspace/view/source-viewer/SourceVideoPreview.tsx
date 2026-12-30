@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { LinePreview } from '../drawing/LinePreview';
-import type { DrawingCanvas } from '../drawing/drawingCanvas';
-import { useStrokeDrawing } from '../drawing/useStrokeDrawing';
-import { videoDrawingGeometry } from './videoDrawingCanvas';
-import type { VideoSize } from './videoDrawingCanvas';
+import { LinePreview } from '../../../drawing/LinePreview';
+import type { DrawingCanvas } from '../../../drawing/drawingCanvas';
+import { useStrokeDrawing } from '../../../drawing/useStrokeDrawing';
+import { getVideoDrawingGeometry } from './getVideoDrawingGeometry';
+import type { VideoSize } from './getVideoDrawingGeometry';
 
 type PreviewView = { scale: number; offsetX: number; offsetY: number };
 type PreviewPan = { pointerId: number; lastX: number; lastY: number };
@@ -36,7 +36,7 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
     getGeometry(preview) {
       const video = videoRef.current;
       if (!video) return null;
-      return videoDrawingGeometry(preview.getBoundingClientRect(), video.getBoundingClientRect(), {
+      return getVideoDrawingGeometry(preview.getBoundingClientRect(), video.getBoundingClientRect(), {
         width: video.videoWidth,
         height: video.videoHeight,
       });

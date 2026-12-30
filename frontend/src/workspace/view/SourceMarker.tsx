@@ -1,12 +1,14 @@
 import { useRef } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
-import type { TemporarySourcePlacement } from '../model/sourcePlacement';
-import './sourceImport.css';
+import type { MouseEvent } from 'react';
+import type { SourceRecord } from '../model/sourceRecord';
+import './sourceMarker.css';
 
-type WorkspaceSourcePlacementProps = {
-  positionInWorkspace: TemporarySourcePlacement['positionInWorkspace'];
-  children: ReactNode;
+type SourceMarkerProps = {
+  id: string;
+  positionInWorkspace: SourceRecord['positionInWorkspace'];
+  name: string;
   isOpen: boolean;
+  isSharing: boolean;
   onOpen: () => void;
   onRemove: () => void;
 };
@@ -14,7 +16,7 @@ type WorkspaceSourcePlacementProps = {
 const secondaryClickIntervalInMilliseconds = 400;
 const secondaryClickDistanceInPixels = 10;
 
-export function WorkspaceSourcePlacement({ positionInWorkspace, children, isOpen, onOpen, onRemove }: WorkspaceSourcePlacementProps) {
+export function SourceMarker({ id, positionInWorkspace, name, isOpen, isSharing, onOpen, onRemove }: SourceMarkerProps) {
   const previousSecondaryClick = useRef<{ x: number; y: number; time: number } | null>(null);
 
   function removeOnRepeatedSecondaryClick(event: MouseEvent<HTMLButtonElement>) {
@@ -32,6 +34,7 @@ export function WorkspaceSourcePlacement({ positionInWorkspace, children, isOpen
 
   return (
     <button
+      id={id}
       type="button"
       className="workspace-source-placement"
       style={{ left: positionInWorkspace.x, top: positionInWorkspace.y }}
@@ -47,7 +50,10 @@ export function WorkspaceSourcePlacement({ positionInWorkspace, children, isOpen
         onRemove();
       }}
     >
-      {children}
+      <span className="source-marker">
+        {isSharing && <span className="source-live-dot" role="img" aria-label="공유 중" />}
+        {name}
+      </span>
     </button>
   );
 }

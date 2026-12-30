@@ -1,0 +1,8 @@
+:root {
+  --source-surface: #faf9f7;
+  --source-ink: #302e2c;
+  --source-boundary: #e6e2dc;
+  --source-stroke: #655b53;
+  --source-live: #b7323b;
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+}

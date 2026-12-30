@@ -1,8 +1,8 @@
-import type { DrawingBounds, DrawingCanvasGeometry } from '../drawing/drawingCanvas';
+import type { DrawingBounds, DrawingCanvasGeometry } from '../../../drawing/drawingCanvas';
 
 export type VideoSize = { width: number; height: number };
 
-export function videoDrawingGeometry(
+export function getVideoDrawingGeometry(
   previewBounds: DrawingBounds,
   videoBounds: DrawingBounds,
   videoSize: VideoSize,

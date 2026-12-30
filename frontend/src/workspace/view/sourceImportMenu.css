@@ -87,18 +87,6 @@
 
 .source-import-menu button:disabled { opacity: 0.55; cursor: default; }
 
-.workspace-source-placement {
-  position: absolute;
-  padding: 0;
-  transform: translate(-50%, -50%);
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.workspace-source-placement[aria-expanded='true'] { visibility: hidden; }
-
 @media (prefers-reduced-motion: reduce) {
   .source-edge-trigger::before,
   .source-import-menu { transition: none; }
