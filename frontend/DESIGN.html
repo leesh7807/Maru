@@ -172,8 +172,8 @@
           <dd><canvas class="line-sample" data-line="freehand" aria-label="둥근 끝과 손으로 그린 굴곡"></canvas></dd>
         </div>
         <div class="sample-row">
-          <dt>보정된 원</dt>
-          <dd><canvas class="line-sample" data-line="selection" aria-label="채우기가 없는 가는 타원"></canvas></dd>
+          <dt>발췌 범위</dt>
+          <dd><canvas class="line-sample" data-line="selection" aria-label="둘러싼 범위를 나타내는 가는 점선"></canvas></dd>
         </div>
         <div class="sample-row">
           <dt>연결선</dt>
@@ -245,7 +245,16 @@
           context.bezierCurveTo(55, -3, 61, 7, 81, -4);
           break;
         case "selection":
-          context.ellipse(26, 0, 24, 8, -0.15, 0, Math.PI * 2);
+          context.lineWidth = 1;
+          context.setLineDash([3, 3]);
+          context.moveTo(7, -7);
+          context.bezierCurveTo(24, -10, 61, -9, 75, -7);
+          context.quadraticCurveTo(84, -5, 82, 2);
+          context.quadraticCurveTo(81, 8, 73, 8);
+          context.bezierCurveTo(52, 9, 24, 8, 9, 7);
+          context.quadraticCurveTo(2, 6, 2, 0);
+          context.quadraticCurveTo(2, -5, 7, -7);
+          context.closePath();
           break;
         case "connection":
           context.globalAlpha = Number(strokeStyle.getPropertyValue("--connection-opacity"));
