@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent } from 'react';
-import { initialWorkspaceViewport, panWorkspaceViewport, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
+import type { CSSProperties, Dispatch, PointerEvent, ReactNode, SetStateAction } from 'react';
+import { panWorkspaceViewport, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
+import type { WorkspaceViewport } from './workspaceViewport';
 import './workspaceCanvas.css';
 
 type PanGesture = {
@@ -8,10 +9,15 @@ type PanGesture = {
   lastPointerOnScreen: { x: number; y: number };
 };
 
-export function WorkspaceCanvas() {
+type WorkspaceCanvasProps = {
+  viewport: WorkspaceViewport;
+  setViewport: Dispatch<SetStateAction<WorkspaceViewport>>;
+  children: ReactNode;
+};
+
+export function WorkspaceCanvas({ viewport, setViewport, children }: WorkspaceCanvasProps) {
   const workspaceRef = useRef<HTMLElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
-  const [viewport, setViewport] = useState(initialWorkspaceViewport);
   const [isPanning, setIsPanning] = useState(false);
 
   useEffect(() => {
@@ -35,7 +41,7 @@ export function WorkspaceCanvas() {
 
     workspace.addEventListener('wheel', zoomFromWheel, { passive: false });
     return () => workspace.removeEventListener('wheel', zoomFromWheel);
-  }, []);
+  }, [setViewport]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || panGesture.current || event.target !== event.currentTarget) return;
@@ -103,7 +109,7 @@ export function WorkspaceCanvas() {
       onPointerCancel={stopPanning}
       onLostPointerCapture={stopPanning}
     >
-      <div className="workspace-plane" />
+      <div className="workspace-plane">{children}</div>
     </main>
   );
 }

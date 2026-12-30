@@ -1,0 +1,197 @@
+:root {
+  --source-surface: #faf9f7;
+  --source-ink: #302e2c;
+  --source-boundary: #e6e2dc;
+  --source-stroke: #655b53;
+  font-family: Pretendard, "Malgun Gothic", sans-serif;
+}
+
+.source-edge-trigger {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.source-edge-trigger::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5px;
+  height: 58px;
+  border-radius: 0 6px 6px 0;
+  background: var(--source-stroke);
+  opacity: 0;
+  transform: translate(-100%, -50%);
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+  content: '';
+}
+
+.source-edge-trigger:hover::before,
+.source-edge-trigger:focus-visible::before {
+  opacity: 0.66;
+  transform: translate(0, -50%);
+}
+
+.source-edge-trigger:focus-visible { outline: none; }
+
+.source-edge-trigger:focus-visible::before {
+  outline: 2px solid var(--source-stroke);
+  outline-offset: 2px;
+}
+
+.source-import-menu {
+  position: fixed;
+  inset: 50% auto auto 18px;
+  margin: 0;
+  padding: 5px;
+  transform: translateY(-50%);
+  border: 1px solid var(--source-boundary);
+  border-radius: 6px;
+  background: var(--source-surface);
+}
+
+.source-import-menu button,
+.source-import-feedback button,
+.source-viewer button,
+.temporary-source-placement {
+  font: inherit;
+  font-size: 14px;
+  color: var(--source-ink);
+}
+
+.source-import-menu button,
+.source-import-feedback button,
+.source-viewer button {
+  padding: 6px 10px;
+  border: 1px solid var(--source-boundary);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.source-import-menu button { border-color: transparent; }
+
+.source-import-menu button:hover,
+.source-import-feedback button:hover,
+.source-viewer button:hover { background: #eeebe7; }
+
+.source-viewer button:disabled,
+.source-import-menu button:disabled { opacity: 0.55; cursor: default; }
+
+.temporary-source-placement {
+  position: absolute;
+  box-sizing: border-box;
+  width: 160px;
+  min-height: 35px;
+  padding: 5px 9px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--source-stroke);
+  background: var(--source-surface);
+  text-align: start;
+  cursor: pointer;
+}
+
+.source-viewer {
+  box-sizing: border-box;
+  width: min(1040px, calc(100vw - 48px));
+  height: min(680px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--source-boundary);
+  border-radius: 10px;
+  background: var(--source-surface);
+  color: var(--source-ink);
+}
+
+.source-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.source-viewer::backdrop { background: rgb(48 46 44 / 15%); }
+
+.source-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--source-boundary);
+}
+
+.source-viewer-header h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.source-viewer-actions { display: flex; gap: 6px; }
+
+.source-viewer-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.source-preview {
+  position: relative;
+  display: grid;
+  align-items: center;
+  overflow: auto;
+  border-right: 1px solid var(--source-boundary);
+  background: #f0eeeb;
+}
+
+.source-excerpts { min-width: 0; }
+
+.source-preview video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.source-preview-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.source-preview-empty p { margin: 0 0 10px; }
+.source-preview-empty button { margin: 3px; }
+
+.source-import-feedback, .source-preview-feedback {
+  padding: 8px 10px;
+  border: 1px solid var(--source-boundary);
+  border-radius: 5px;
+  background: var(--source-surface);
+  color: var(--source-ink);
+  font-size: 13px;
+}
+
+.source-import-feedback {
+  position: fixed;
+  bottom: 14px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.source-import-feedback p { margin: 0; }
+
+.source-preview-feedback {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-edge-trigger::before { transition: none; }
+}

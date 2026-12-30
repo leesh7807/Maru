@@ -13,6 +13,13 @@ export const initialWorkspaceViewport: WorkspaceViewport = {
 const minimumScale = 0.25;
 const maximumScale = 4;
 
+export function workspacePointAtViewportPoint(viewport: WorkspaceViewport, pointInViewport: ViewportPoint) {
+  return {
+    x: (pointInViewport.x - viewport.originInViewport.x) / viewport.scale,
+    y: (pointInViewport.y - viewport.originInViewport.y) / viewport.scale,
+  };
+}
+
 export function panWorkspaceViewport(viewport: WorkspaceViewport, deltaInViewport: ViewportPoint): WorkspaceViewport {
   return {
     ...viewport,

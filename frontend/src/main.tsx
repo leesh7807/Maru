@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { WorkspaceCanvas } from './workspace/WorkspaceCanvas';
+import { Workspace } from './workspace/Workspace';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <WorkspaceCanvas />
+    <Workspace />
   </StrictMode>,
 );
