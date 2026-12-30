@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, PointerEvent, ReactNode, SetStateAction } from 'react';
-import { LinePreview } from './drawing/LinePreview';
-import type { LineSmoothingOptions } from './drawing/lineSmoothing';
-import { useLineGesture } from './drawing/useLineGesture';
-import { panWorkspaceViewport, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
+import { LinePreview } from '../drawing/LinePreview';
+import type { DrawingCanvas } from '../drawing/drawingCanvas';
+import type { LineSmoothingOptions } from '../drawing/lineSmoothing';
+import { useStrokeDrawing } from '../drawing/useStrokeDrawing';
+import { panWorkspaceViewport, workspacePointAtViewportPoint, zoomWorkspaceAtViewportPoint } from './workspaceViewport';
 import type { WorkspaceViewport } from './workspaceViewport';
 import './workspaceCanvas.css';
 
@@ -23,8 +24,17 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
   const workspaceRef = useRef<HTMLElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
   const [isPanning, setIsPanning] = useState(false);
-  const { pointsInWorkspace, hasActiveLineGesture, startLine, extendLine, finishLine, cancelLine, preventClickAfterLine } =
-    useLineGesture(viewport, lineSmoothing);
+  const drawingCanvas: DrawingCanvas = {
+    getGeometry(element) {
+      const bounds = element.getBoundingClientRect();
+      return {
+        bounds,
+        toCanvasPoint: ({ x, y }) => workspacePointAtViewportPoint(viewport, { x: x - bounds.left, y: y - bounds.top }),
+      };
+    },
+  };
+  const drawing = useStrokeDrawing(drawingCanvas, lineSmoothing);
+  const { isDrawing } = drawing;
 
   useEffect(() => {
     const workspace = workspaceRef.current;
@@ -33,7 +43,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
     const zoomFromWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
-      if (panGesture.current || hasActiveLineGesture()) return;
+      if (panGesture.current || isDrawing()) return;
 
       const { left, top, height } = workspace.getBoundingClientRect();
       const pointerInViewport = { x: event.clientX - left, y: event.clientY - top };
@@ -47,7 +57,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
 
     workspace.addEventListener('wheel', zoomFromWheel, { passive: false });
     return () => workspace.removeEventListener('wheel', zoomFromWheel);
-  }, [hasActiveLineGesture, setViewport]);
+  }, [isDrawing, setViewport]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || panGesture.current || event.target !== event.currentTarget) return;
@@ -93,7 +103,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
   }
 
   function cancelPointerGesture(event: PointerEvent<HTMLElement>) {
-    cancelLine(event);
+    drawing.cancelStroke(event);
     stopPanning(event);
   }
 
@@ -111,18 +121,18 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
       data-panning={isPanning || undefined}
       style={viewportStyle}
       onContextMenu={(event) => event.preventDefault()}
-      onClickCapture={preventClickAfterLine}
+      onClickCapture={drawing.preventClickAfterStroke}
       onPointerDown={(event) => {
-        if (panGesture.current || hasActiveLineGesture()) return;
-        if (event.button === 0) startLine(event);
+        if (panGesture.current || isDrawing()) return;
+        if (event.button === 0) drawing.startStroke(event);
         if (event.button === 2) startPanning(event);
       }}
       onPointerMove={(event) => {
-        extendLine(event);
+        drawing.extendStroke(event);
         moveViewportToPointer(event);
       }}
       onPointerUp={(event) => {
-        finishLine(event);
+        drawing.finishStroke(event);
         moveViewportToPointer(event);
         stopPanning(event);
       }}
@@ -131,7 +141,7 @@ export function WorkspaceCanvas({ viewport, setViewport, lineSmoothing, children
     >
       <div className="workspace-plane">
         {children}
-        <LinePreview pointsInWorkspace={pointsInWorkspace} />
+        <LinePreview strokePoints={drawing.strokePoints} closedOutline={drawing.closedOutline} />
       </div>
     </main>
   );

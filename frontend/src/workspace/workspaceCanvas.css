@@ -34,9 +34,3 @@ body {
   transform: translate(var(--workspace-origin-x), var(--workspace-origin-y)) scale(var(--workspace-scale));
   transform-origin: 0 0;
 }
-
-.workspace-line-preview {
-  position: absolute;
-  top: 0;
-  left: 0;
-}

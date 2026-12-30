@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
+import { LinePreview } from '../drawing/LinePreview';
+import type { DrawingCanvas } from '../drawing/drawingCanvas';
+import { useStrokeDrawing } from '../drawing/useStrokeDrawing';
+import { videoDrawingGeometry } from './videoDrawingCanvas';
+import type { VideoSize } from './videoDrawingCanvas';
 
 type PreviewView = { scale: number; offsetX: number; offsetY: number };
 type PreviewPan = { pointerId: number; lastX: number; lastY: number };
@@ -26,6 +31,19 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
   const previewPan = useRef<PreviewPan | null>(null);
   const [view, setView] = useState(fittedView);
   const [isPanning, setIsPanning] = useState(false);
+  const [videoSize, setVideoSize] = useState<VideoSize | null>(null);
+  const drawingCanvas: DrawingCanvas = {
+    getGeometry(preview) {
+      const video = videoRef.current;
+      if (!video) return null;
+      return videoDrawingGeometry(preview.getBoundingClientRect(), video.getBoundingClientRect(), {
+        width: video.videoWidth,
+        height: video.videoHeight,
+      });
+    },
+  };
+  const drawing = useStrokeDrawing(drawingCanvas);
+  const { isDrawing, resetDrawing } = drawing;
 
   useEffect(() => {
     const preview = previewRef.current;
@@ -41,10 +59,18 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
     };
     const previewResizeObserver = new ResizeObserver(clampViewAfterResize);
 
+    const syncVideoSize = () => {
+      const { videoWidth, videoHeight } = video;
+      if (!videoWidth || !videoHeight) return;
+      resetDrawing();
+      setVideoSize({ width: videoWidth, height: videoHeight });
+      clampViewAfterResize();
+    };
+
     const zoomAtPointer = (event: WheelEvent) => {
       if (event.deltaY === 0 || !video.videoWidth || !video.videoHeight) return;
       event.preventDefault();
-      if (previewPan.current) return;
+      if (previewPan.current || isDrawing()) return;
 
       const { left, top, width, height } = preview.getBoundingClientRect();
       const pointerXFromCenter = event.clientX - left - width / 2;
@@ -68,16 +94,16 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
       });
     };
 
-    video.addEventListener('resize', clampViewAfterResize);
+    video.addEventListener('resize', syncVideoSize);
     preview.addEventListener('wheel', zoomAtPointer, { passive: false });
     previewResizeObserver.observe(preview);
     return () => {
       previewResizeObserver.disconnect();
-      video.removeEventListener('resize', clampViewAfterResize);
+      video.removeEventListener('resize', syncVideoSize);
       preview.removeEventListener('wheel', zoomAtPointer);
       video.srcObject = null;
     };
-  }, [stream]);
+  }, [isDrawing, resetDrawing, stream]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || view.scale === 1 || previewPan.current) return;
@@ -122,6 +148,13 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
     }, width, height, videoAspectRatio));
   }
 
+  function cancelPointerGesture(event: PointerEvent<HTMLElement>) {
+    drawing.cancelStroke(event);
+    stopPanning(event);
+  }
+
+  const transform = `translate(${view.offsetX}px, ${view.offsetY}px) scale(${view.scale})`;
+
   return (
     <section
       ref={previewRef}
@@ -129,20 +162,39 @@ export function SourceVideoPreview({ name, stream }: { name: string; stream: Med
       aria-label="원본"
       data-panning={isPanning || undefined}
       onContextMenu={(event) => event.preventDefault()}
-      onPointerDown={startPanning}
-      onPointerMove={panToPointer}
-      onPointerUp={stopPanning}
-      onPointerCancel={stopPanning}
-      onLostPointerCapture={stopPanning}
+      onClickCapture={drawing.preventClickAfterStroke}
+      onPointerDown={(event) => {
+        if (previewPan.current || isDrawing()) return;
+        if (event.button === 0 && videoSize) drawing.startStroke(event);
+        if (event.button === 2) startPanning(event);
+      }}
+      onPointerMove={(event) => {
+        drawing.extendStroke(event);
+        panToPointer(event);
+      }}
+      onPointerUp={(event) => {
+        drawing.finishStroke(event);
+        if (event.button === 2) stopPanning(event);
+      }}
+      onPointerCancel={cancelPointerGesture}
+      onLostPointerCapture={cancelPointerGesture}
     >
       <video
         ref={videoRef}
         aria-label={name}
-        style={{ transform: `translate(${view.offsetX}px, ${view.offsetY}px) scale(${view.scale})` }}
+        style={{ transform }}
         autoPlay
         muted
         playsInline
       />
+      {videoSize && (
+        <LinePreview
+          strokePoints={drawing.strokePoints}
+          closedOutline={drawing.closedOutline}
+          canvasSize={videoSize}
+          style={{ transform }}
+        />
+      )}
     </section>
   );
 }

@@ -73,6 +73,8 @@
 
 .source-preview[data-panning] { cursor: grabbing; }
 
+.source-preview .drawing-preview { transform-origin: center; }
+
 .source-preview video {
   position: absolute;
   inset: 0;
