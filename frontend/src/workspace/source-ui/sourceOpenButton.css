@@ -1,4 +1,14 @@
-.source-item[aria-expanded='true'] { visibility: hidden; }
+.source-open-button {
+  position: absolute;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.source-open-button[aria-expanded='true'] { visibility: hidden; }
 
 .source-label {
   display: flex;

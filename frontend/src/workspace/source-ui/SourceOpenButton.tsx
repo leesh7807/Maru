@@ -1,16 +1,22 @@
 import { useRef } from 'react';
-import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
-import './item.css';
+import type { MouseEvent } from 'react';
+import type { SourceRecord } from '../model/sourceRecord';
+import './sourceOpenButton.css';
 
-type ItemProps = Omit<ComponentPropsWithoutRef<'button'>, 'type' | 'style' | 'onAuxClick' | 'onKeyDown'> & {
-  positionInWorkspace: { x: number; y: number };
+type SourceOpenButtonProps = {
+  id: string;
+  positionInWorkspace: SourceRecord['positionInWorkspace'];
+  name: string;
+  isOpen: boolean;
+  isSharing: boolean;
+  onOpen: () => void;
   onRemove: () => void;
 };
 
 const secondaryClickIntervalInMilliseconds = 400;
 const secondaryClickDistanceInPixels = 10;
 
-export function Item({ positionInWorkspace, onRemove, className, children, ...buttonProps }: ItemProps) {
+export function SourceOpenButton({ id, positionInWorkspace, name, isOpen, isSharing, onOpen, onRemove }: SourceOpenButtonProps) {
   const previousSecondaryClick = useRef<{ x: number; y: number; time: number } | null>(null);
 
   function removeOnRepeatedSecondaryClick(event: MouseEvent<HTMLButtonElement>) {
@@ -28,11 +34,15 @@ export function Item({ positionInWorkspace, onRemove, className, children, ...bu
 
   return (
     <button
-      {...buttonProps}
+      id={id}
       type="button"
-      className={className ? `canvas-item ${className}` : 'canvas-item'}
+      className="source-open-button"
       style={{ left: positionInWorkspace.x, top: positionInWorkspace.y }}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      aria-controls={isOpen ? 'source-viewer' : undefined}
       aria-keyshortcuts="Delete"
+      onClick={onOpen}
       onAuxClick={removeOnRepeatedSecondaryClick}
       onKeyDown={(event) => {
         if (event.key !== 'Delete') return;
@@ -40,7 +50,10 @@ export function Item({ positionInWorkspace, onRemove, className, children, ...bu
         onRemove();
       }}
     >
-      {children}
+      <span className="source-label">
+        {isSharing && <span className="source-live-dot" role="img" aria-label="공유 중" />}
+        {name}
+      </span>
     </button>
   );
 }

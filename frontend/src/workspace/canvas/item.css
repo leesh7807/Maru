@@ -1,9 +1,0 @@
-.canvas-item {
-  position: absolute;
-  padding: 0;
-  transform: translate(-50%, -50%);
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useBrowserTabSharing } from '../source/browser-tab/useBrowserTabSharing';
 import { Canvas } from './canvas/Canvas';
-import { Item } from './canvas/Item';
 import { initialCanvasOffsetAndScale, toViewPoint, toWorkspacePoint } from './canvas/canvasCoordinates';
 import { createBrowserTabSourceRecord } from './model/sourceRecord';
 import type { SourceRecord } from './model/sourceRecord';
@@ -11,7 +10,7 @@ import {
   saveTemporarySourceRecord,
 } from './persistence/temporarySourceStorage';
 import { SourceImportMenu } from './source-ui/SourceImportMenu';
-import { SourceLabel } from './source-ui/SourceLabel';
+import { SourceOpenButton } from './source-ui/SourceOpenButton';
 import { SourceViewerAdapter } from './source-ui/source-window/SourceViewerAdapter';
 import './workspace.css';
 
@@ -20,8 +19,8 @@ type OpenedSource = {
   openingPointInView: { x: number; y: number };
 };
 
-function getSourceItemId(sourceId: string) {
-  return `source-item-${sourceId}`;
+function getSourceOpenButtonId(sourceId: string) {
+  return `source-open-button-${sourceId}`;
 }
 
 export function Workspace() {
@@ -34,8 +33,8 @@ export function Workspace() {
   const closeSourceViewerFromKeyboard = useCallback(() => {
     closeSourceViewer();
     if (!openedSource) return;
-    const itemId = getSourceItemId(openedSource.id);
-    window.requestAnimationFrame(() => document.getElementById(itemId)?.focus({ preventScroll: true }));
+    const buttonId = getSourceOpenButtonId(openedSource.id);
+    window.requestAnimationFrame(() => document.getElementById(buttonId)?.focus({ preventScroll: true }));
   }, [closeSourceViewer, openedSource]);
 
   function openSource(record: SourceRecord) {
@@ -76,24 +75,18 @@ export function Workspace() {
   return (
     <>
       <Canvas offsetAndScale={offsetAndScale} setOffsetAndScale={setOffsetAndScale}>
-        {sourceRecords.map((record) => {
-          const isOpen = openedSource?.id === record.id;
-          return (
-            <Item
-              key={record.id}
-              id={getSourceItemId(record.id)}
-              className="source-item"
-              positionInWorkspace={record.positionInWorkspace}
-              aria-haspopup="dialog"
-              aria-expanded={isOpen}
-              aria-controls={isOpen ? 'source-viewer' : undefined}
-              onClick={() => openSource(record)}
-              onRemove={() => removeSource(record.id)}
-            >
-              <SourceLabel name={record.name} isSharing={streams.has(record.id)} />
-            </Item>
-          );
-        })}
+        {sourceRecords.map((record) => (
+          <SourceOpenButton
+            key={record.id}
+            id={getSourceOpenButtonId(record.id)}
+            positionInWorkspace={record.positionInWorkspace}
+            name={record.name}
+            isOpen={openedSource?.id === record.id}
+            isSharing={streams.has(record.id)}
+            onOpen={() => openSource(record)}
+            onRemove={() => removeSource(record.id)}
+          />
+        ))}
       </Canvas>
       <SourceImportMenu
         isChoosingTab={isChoosingTab}
