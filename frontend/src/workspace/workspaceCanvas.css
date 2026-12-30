@@ -5,8 +5,13 @@ body {
 .workspace {
   position: relative;
   isolation: isolate;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: clip;
   background: #faf9f7;
+}
+
+.workspace[data-panning] {
+  cursor: grabbing;
 }
 
 .workspace::before {
@@ -14,7 +19,17 @@ body {
   z-index: -1;
   inset: 0;
   background-image: url('./paper-grain.png');
+  background-position: var(--workspace-origin-x) var(--workspace-origin-y);
+  background-size: calc(128px * var(--workspace-scale));
   opacity: 0.2;
   pointer-events: none;
   content: '';
+}
+
+.workspace-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(var(--workspace-origin-x), var(--workspace-origin-y)) scale(var(--workspace-scale));
+  transform-origin: 0 0;
 }
