@@ -1,0 +1,97 @@
+.source-edge-trigger {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.source-edge-trigger::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5px;
+  height: 58px;
+  border-radius: 0 6px 6px 0;
+  background: var(--source-stroke);
+  opacity: 0;
+  transform: translate(-100%, -50%);
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+  content: '';
+}
+
+.source-edge-trigger:hover::before,
+.source-edge-trigger:focus-visible::before {
+  opacity: 0.66;
+  transform: translate(0, -50%);
+}
+
+.source-edge-trigger:focus-visible { outline: none; }
+
+.source-edge-trigger:focus-visible::before {
+  outline: 2px solid var(--source-stroke);
+  outline-offset: 2px;
+}
+
+.source-import-menu {
+  position: fixed;
+  inset: 50% auto auto 18px;
+  margin: 0;
+  padding: 5px;
+  transform: translateY(-50%);
+  border: 1px solid var(--source-boundary);
+  border-radius: 6px;
+  background: var(--source-surface);
+}
+
+.source-import-menu button,
+.source-import-feedback button {
+  padding: 6px 10px;
+  border: 1px solid var(--source-boundary);
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--source-ink);
+  cursor: pointer;
+}
+
+.source-import-menu button { border-color: transparent; }
+
+.source-import-menu button:hover,
+.source-import-feedback button:hover { background: #eeebe7; }
+
+.source-import-menu button:disabled { opacity: 0.55; cursor: default; }
+
+.source-import-feedback {
+  position: fixed;
+  bottom: 14px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--source-boundary);
+  border-radius: 5px;
+  background: var(--source-surface);
+  color: var(--source-ink);
+  font-size: 13px;
+}
+
+.source-import-feedback p { margin: 0; }
+
+.workspace-source-placement {
+  position: absolute;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-edge-trigger::before { transition: none; }
+}

@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { SourceImportMenu } from '../source/SourceImportMenu';
+import { SourceMarker } from '../source/SourceMarker';
 import { SourceViewer } from '../source/SourceViewer';
 import { BrowserTabCaptureError } from '../source/browser-tab/captureBrowserTab';
 import { useBrowserTabSharing } from '../source/browser-tab/useBrowserTabSharing';
 import { WorkspaceCanvas } from './WorkspaceCanvas';
 import { initialWorkspaceViewport, workspacePointAtViewportPoint } from './workspaceViewport';
 import { placeBrowserTabSource } from './model/sourcePlacement';
+import { SourceImportMenu } from './source-import/SourceImportMenu';
+import { WorkspaceSourcePlacement } from './source-import/WorkspaceSourcePlacement';
 import {
   loadTemporarySourcePlacements,
   removeTemporarySourcePlacement,
   saveTemporarySourcePlacement,
 } from './persistence/temporarySourceStorage';
-import '../source/source.css';
 
 export function Workspace() {
   const [viewport, setViewport] = useState(initialWorkspaceViewport);
@@ -69,19 +70,16 @@ export function Workspace() {
     <>
       <WorkspaceCanvas viewport={viewport} setViewport={setViewport}>
         {placements.map(({ id, name, positionInWorkspace }) => (
-          <button
+          <WorkspaceSourcePlacement
             key={id}
-            type="button"
-            className="temporary-source-placement"
-            style={{ left: positionInWorkspace.x, top: positionInWorkspace.y }}
-            aria-haspopup="dialog"
-            onClick={() => {
+            positionInWorkspace={positionInWorkspace}
+            onOpen={() => {
               setMessage('');
               setOpenSourceId(id);
             }}
           >
-            {name}
-          </button>
+            <SourceMarker name={name} />
+          </WorkspaceSourcePlacement>
         ))}
       </WorkspaceCanvas>
       <SourceImportMenu isChoosingTab={isChoosingTab} onShareBrowserTab={() => void openBrowserTabShare()} />
