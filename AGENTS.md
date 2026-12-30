@@ -15,5 +15,5 @@
 ## Git 작업 흐름
 
 - **커밋 메시지.** Conventional Commits 형식인 `type: summary`를 따른다. 변경 범위를 표시할 때는 `type(scope): summary`를 쓴다. 변경에 맞게 `feat`, `fix`, `docs`, `refactor`, `test`, `chore` 등의 유형을 고르고, 제목은 변경 내용을 짧은 영어 명령형으로 쓴다. 예를 들어 `feat(drawing): add line smoothing`이나 `docs: define Git workflow`로 작성한다. 제목 아래 커밋 본문에는 작업에서 바뀐 내용을 이해할 수 있도록 자세히 적는다. 이력을 확인할 때는 필요에 따라 관련 커밋의 본문까지 읽는다.
-- **작업 브랜치.** 새 작업은 `main`을 기준으로 전용 브랜치를 만들어 진행한다. 브랜치 이름에는 작업을 드러낸다. 예를 들어 `feature/line-drawing`, `fix/source-preview`, `docs/git-workflow`를 쓴다. 작업 브랜치에서 변경을 커밋하고 검증한 뒤 `main`으로 머지한다. GitHub 풀 리퀘스트를 열 때는 대상 브랜치를 `main`으로 둔다.
+- **작업 브랜치.** 새 작업은 `main`을 기준으로 전용 브랜치를 만들어 진행한다. 브랜치 이름에는 작업을 드러낸다. 예를 들어 `feature/line-drawing`, `fix/source-preview`, `docs/git-workflow`를 쓴다. 작업 브랜치에서 변경을 커밋하고 검증한다. 화면이나 조작 방식처럼 직접 써봐야 판단할 수 있는 변경은 작업 브랜치에 두고, 사용자가 써보고 괜찮다고 하면 `main`에 머지한다. GitHub 풀 리퀘스트를 열 때는 대상 브랜치를 `main`으로 둔다.
 - **병렬 작업.** 단독 작업은 기존 작업 디렉터리에서 작업 브랜치로 진행한다. 사용자가 명시적으로 병렬 작업을 요청하면 `main`을 기준으로 새 작업 브랜치와 Git 워크트리를 만든다. 작업을 `main`에 머지한 뒤 워크트리에 미커밋 변경이나 미추적 파일이 없으면 해당 워크트리를 제거한다.
