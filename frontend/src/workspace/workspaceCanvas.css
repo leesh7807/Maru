@@ -1,0 +1,8 @@
+body {
+  margin: 0;
+}
+
+.workspace {
+  min-height: 100dvh;
+  background: #faf9f7;
+}

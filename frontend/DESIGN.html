@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>마루 디자인 기준</title>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root {
+      --workspace-background: #faf9f7;
+      --text-primary: #302e2c;
+      --text-secondary: #6b6560;
+      --boundary: #e6e2dc;
+      --stroke: #655b53;
+      --stroke-width: 1.7px;
+      --connection-opacity: 0.66;
+      --excerpt-size: 20px;
+      --interface-size: 14px;
+      --metadata-size: 13px;
+      font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+      color: var(--text-primary);
+      background: var(--workspace-background);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(42rem, calc(100% - 40px)); margin-inline: auto; padding-block: 42px 24px; }
+    h1, h2, p, dl, dd, figure { margin: 0; }
+    h1 { font-size: clamp(26px, 5vw, 34px); font-weight: 650; letter-spacing: -0.045em; }
+    h2 { margin-bottom: 11px; font-size: 18px; font-weight: 650; letter-spacing: -0.025em; }
+    section { margin-top: 30px; }
+    p, dd { overflow-wrap: anywhere; word-break: keep-all; }
+
+    .sample-row {
+      display: grid;
+      grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+      min-height: 32px;
+      padding-block: 3px;
+    }
+
+    .sample-row dt, figcaption, .font-reference {
+      color: var(--text-secondary);
+      font-size: var(--metadata-size);
+      line-height: 1.55;
+    }
+
+    .color-sample { display: flex; align-items: center; gap: 9px; }
+    .swatch { width: 21px; height: 21px; flex: none; background: var(--sample-color); }
+    .workspace-swatch { border: 1px solid var(--boundary); }
+    code { color: var(--text-secondary); font: 12px / 1.4 ui-monospace, Consolas, monospace; }
+    .font-reference { margin-bottom: 5px; }
+    .excerpt { font-size: var(--excerpt-size); font-weight: 440; line-height: 1.6; }
+    .interface { font-size: var(--interface-size); font-weight: 510; line-height: 1.5; }
+    .metadata { font-size: var(--metadata-size); line-height: 1.5; color: var(--text-secondary); }
+    .line-sample { display: block; width: 94px; height: 26px; }
+
+    .placement-example + .placement-example { margin-top: 18px; }
+    figcaption { margin-bottom: 6px; }
+    .source-box {
+      display: inline-flex;
+      align-items: center;
+      width: min(100%, 10rem);
+      min-height: 35px;
+      padding: 5px 9px;
+      border: 1px solid var(--stroke);
+    }
+    .temporary-source { border-style: dashed; }
+
+    .first-guide {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 11px;
+      min-height: 76px;
+    }
+
+    .wordmark { font-size: 28px; font-weight: 680; line-height: 1; letter-spacing: -0.07em; }
+    .guide-connection { width: 42px; height: var(--stroke-width); border-radius: 20px; background: var(--stroke); opacity: var(--connection-opacity); }
+
+    .workspace-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px 20px;
+      border-top: 1px solid var(--boundary);
+      padding: 9px 0;
+    }
+
+    .object-status { display: flex; flex-wrap: wrap; gap: 4px 11px; }
+    .object-name { color: var(--text-primary); font-weight: 590; }
+    .object-source { display: inline-flex; flex-wrap: wrap; column-gap: 5px; }
+    .source-name { color: var(--text-primary); text-decoration: underline; text-underline-offset: 0.2em; }
+
+    @media (max-width: 420px) {
+      main { padding-top: 28px; }
+      .sample-row { grid-template-columns: minmax(6.5rem, 0.8fr) minmax(0, 1fr); gap: 12px; }
+    }
+
+    @media print {
+      main { width: 100%; }
+      main { padding-top: 0; }
+      .sample-row, .placement-example { break-inside: avoid; }
+      * { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>마루 디자인 기준</h1>
+
+    <section aria-labelledby="colors-heading">
+      <h2 id="colors-heading">색</h2>
+      <dl>
+        <div class="sample-row">
+          <dt>작업면</dt>
+          <dd class="color-sample"><span class="swatch workspace-swatch" style="--sample-color: var(--workspace-background)" aria-hidden="true"></span><code>#FAF9F7</code></dd>
+        </div>
+        <div class="sample-row">
+          <dt>기본 글자</dt>
+          <dd class="color-sample"><span class="swatch" style="--sample-color: var(--text-primary)" aria-hidden="true"></span><code>#302E2C</code></dd>
+        </div>
+        <div class="sample-row">
+          <dt>보조 글자</dt>
+          <dd class="color-sample"><span class="swatch" style="--sample-color: var(--text-secondary)" aria-hidden="true"></span><code>#6B6560</code></dd>
+        </div>
+        <div class="sample-row">
+          <dt>구획의 경계</dt>
+          <dd class="color-sample"><span class="swatch" style="--sample-color: var(--boundary)" aria-hidden="true"></span><code>#E6E2DC</code></dd>
+        </div>
+        <div class="sample-row">
+          <dt>획</dt>
+          <dd class="color-sample"><span class="swatch" style="--sample-color: var(--stroke)" aria-hidden="true"></span><code>#655B53</code></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="type-heading">
+      <h2 id="type-heading">글자</h2>
+      <p class="font-reference">Pretendard</p>
+      <dl>
+        <div class="sample-row">
+          <dt>문장 조각 · 20px</dt>
+          <dd class="excerpt">가는 잎맥이 줄기에서 가장자리로 퍼진다.</dd>
+        </div>
+        <div class="sample-row">
+          <dt>조작 안내 · 14px</dt>
+          <dd class="interface">더블클릭해서 열기</dd>
+        </div>
+        <div class="sample-row">
+          <dt>보조 정보 · 13px</dt>
+          <dd class="metadata">출처 식물 관찰 노트 · 4쪽</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="strokes-heading">
+      <h2 id="strokes-heading">선</h2>
+      <dl>
+        <div class="sample-row">
+          <dt>자유획</dt>
+          <dd><canvas class="line-sample" data-line="freehand" aria-label="둥근 끝과 손으로 그린 굴곡"></canvas></dd>
+        </div>
+        <div class="sample-row">
+          <dt>보정된 원</dt>
+          <dd><canvas class="line-sample" data-line="selection" aria-label="채우기가 없는 가는 타원"></canvas></dd>
+        </div>
+        <div class="sample-row">
+          <dt>연결선</dt>
+          <dd><canvas class="line-sample" data-line="connection" aria-label="대비를 낮춘 실선"></canvas></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="placement-heading">
+      <h2 id="placement-heading">배치</h2>
+      <figure class="placement-example">
+        <figcaption>원본 자리</figcaption>
+        <dl>
+          <div class="sample-row">
+            <dt>원본</dt>
+            <dd class="interface"><span class="source-box">식물 관찰 노트</span></dd>
+          </div>
+          <div class="sample-row">
+            <dt>임시 원본</dt>
+            <dd class="interface"><span class="source-box temporary-source">공유한 Chrome 탭</span></dd>
+          </div>
+        </dl>
+      </figure>
+      <figure class="placement-example">
+        <figcaption>첫 안내</figcaption>
+        <div class="first-guide">
+          <span class="wordmark">마루</span>
+          <span class="guide-connection" aria-hidden="true"></span>
+          <span class="interface">더블클릭해서 열기</span>
+        </div>
+      </figure>
+      <figure class="placement-example">
+        <figcaption>하단 정보</figcaption>
+        <div class="workspace-status metadata">
+          <span class="object-status">
+            <span class="object-name">문장 조각</span>
+            <span class="object-source"><span>출처</span><span class="source-name">식물 관찰 노트</span><span>· 4쪽</span></span>
+          </span>
+          <span>로그인</span>
+        </div>
+      </figure>
+    </section>
+  </main>
+  <script>
+    const strokeStyle = getComputedStyle(document.documentElement);
+    const pixelRatio = window.devicePixelRatio || 1;
+
+    function drawLineSample(canvas) {
+      const { width, height } = canvas.getBoundingClientRect();
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+
+      const context = canvas.getContext("2d");
+      context.scale(pixelRatio, pixelRatio);
+      context.translate(1, height / 2);
+      context.strokeStyle = strokeStyle.getPropertyValue("--stroke").trim();
+      context.lineWidth = parseFloat(strokeStyle.getPropertyValue("--stroke-width"));
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.beginPath();
+
+      switch (canvas.dataset.line) {
+        case "freehand":
+          context.moveTo(1, 5);
+          context.bezierCurveTo(18, 5, 24, -7, 38, -5);
+          context.bezierCurveTo(55, -3, 61, 7, 81, -4);
+          break;
+        case "selection":
+          context.ellipse(26, 0, 24, 8, -0.15, 0, Math.PI * 2);
+          break;
+        case "connection":
+          context.globalAlpha = Number(strokeStyle.getPropertyValue("--connection-opacity"));
+          context.moveTo(1, 0);
+          context.lineTo(81, 0);
+          break;
+      }
+      context.stroke();
+    }
+
+    for (const canvas of document.querySelectorAll("canvas[data-line]")) {
+      drawLineSample(canvas);
+    }
+  </script>
+</body>
+</html>
