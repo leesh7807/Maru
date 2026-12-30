@@ -4,24 +4,24 @@ import { LinePreview } from '../../drawing/LinePreview';
 import type { DrawingCanvas } from '../../drawing/drawingCanvas';
 import type { LineSmoothingOptions } from '../../drawing/lineSmoothing';
 import { useStrokeDrawing } from '../../drawing/useStrokeDrawing';
-import { panWorkSurface, toWorkspacePoint, zoomWorkSurfaceAtPoint } from './workSurfaceCoordinates';
-import type { WorkSurfaceOffsetAndScale } from './workSurfaceCoordinates';
-import './workSurface.css';
+import { panCanvas, toWorkspacePoint, zoomCanvasAtPoint } from './canvasCoordinates';
+import type { CanvasOffsetAndScale } from './canvasCoordinates';
+import './canvas.css';
 
 type PanGesture = {
   pointerId: number;
   lastPointerOnScreen: { x: number; y: number };
 };
 
-type WorkSurfaceProps = {
-  offsetAndScale: WorkSurfaceOffsetAndScale;
-  setOffsetAndScale: Dispatch<SetStateAction<WorkSurfaceOffsetAndScale>>;
+type CanvasProps = {
+  offsetAndScale: CanvasOffsetAndScale;
+  setOffsetAndScale: Dispatch<SetStateAction<CanvasOffsetAndScale>>;
   lineSmoothing?: LineSmoothingOptions;
   children: ReactNode;
 };
 
-export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, children }: WorkSurfaceProps) {
-  const surfaceRef = useRef<HTMLElement>(null);
+export function Canvas({ offsetAndScale, setOffsetAndScale, lineSmoothing, children }: CanvasProps) {
+  const canvasRef = useRef<HTMLElement>(null);
   const panGesture = useRef<PanGesture | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const drawingCanvas: DrawingCanvas = {
@@ -37,26 +37,26 @@ export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, 
   const { isDrawing } = drawing;
 
   useEffect(() => {
-    const surface = surfaceRef.current;
-    if (!surface) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
     const zoomFromWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
       if (panGesture.current || isDrawing()) return;
 
-      const { left, top, height } = surface.getBoundingClientRect();
+      const { left, top, height } = canvas.getBoundingClientRect();
       const pointerInView = { x: event.clientX - left, y: event.clientY - top };
       let deltaInPixels = event.deltaY;
       if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) deltaInPixels *= 16;
       if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) deltaInPixels *= height;
 
       const scaleFactor = Math.exp(-deltaInPixels * 0.0015);
-      setOffsetAndScale((current) => zoomWorkSurfaceAtPoint(current, pointerInView, scaleFactor));
+      setOffsetAndScale((current) => zoomCanvasAtPoint(current, pointerInView, scaleFactor));
     };
 
-    surface.addEventListener('wheel', zoomFromWheel, { passive: false });
-    return () => surface.removeEventListener('wheel', zoomFromWheel);
+    canvas.addEventListener('wheel', zoomFromWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', zoomFromWheel);
   }, [isDrawing, setOffsetAndScale]);
 
   function startPanning(event: PointerEvent<HTMLElement>) {
@@ -98,7 +98,7 @@ export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, 
     gesture.lastPointerOnScreen = pointerOnScreen;
 
     if (deltaInView.x !== 0 || deltaInView.y !== 0) {
-      setOffsetAndScale((current) => panWorkSurface(current, deltaInView));
+      setOffsetAndScale((current) => panCanvas(current, deltaInView));
     }
   }
 
@@ -107,19 +107,19 @@ export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, 
     stopPanning(event);
   }
 
-  const surfaceStyle = {
-    '--workspace-origin-x': `${offsetAndScale.offsetInView.x}px`,
-    '--workspace-origin-y': `${offsetAndScale.offsetInView.y}px`,
-    '--workspace-scale': offsetAndScale.scale,
+  const canvasStyle = {
+    '--canvas-offset-x': `${offsetAndScale.offsetInView.x}px`,
+    '--canvas-offset-y': `${offsetAndScale.offsetInView.y}px`,
+    '--canvas-scale': offsetAndScale.scale,
   } as CSSProperties;
 
   return (
     <main
-      ref={surfaceRef}
-      className="workspace"
+      ref={canvasRef}
+      className="canvas"
       aria-label="마루 작업 공간"
       data-panning={isPanning || undefined}
-      style={surfaceStyle}
+      style={canvasStyle}
       onContextMenu={(event) => event.preventDefault()}
       onClickCapture={drawing.preventClickAfterStroke}
       onPointerDown={(event) => {
@@ -139,7 +139,7 @@ export function WorkSurface({ offsetAndScale, setOffsetAndScale, lineSmoothing, 
       onPointerCancel={cancelPointerGesture}
       onLostPointerCapture={cancelPointerGesture}
     >
-      <div className="workspace-plane">
+      <div className="canvas-plane">
         {children}
         <LinePreview strokePoints={drawing.strokePoints} closedOutline={drawing.closedOutline} />
       </div>

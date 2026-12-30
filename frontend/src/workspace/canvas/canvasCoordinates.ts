@@ -1,11 +1,11 @@
 type ViewPoint = { x: number; y: number };
 
-export type WorkSurfaceOffsetAndScale = {
+export type CanvasOffsetAndScale = {
   offsetInView: ViewPoint;
   scale: number;
 };
 
-export const initialWorkSurfaceOffsetAndScale: WorkSurfaceOffsetAndScale = {
+export const initialCanvasOffsetAndScale: CanvasOffsetAndScale = {
   offsetInView: { x: 0, y: 0 },
   scale: 1,
 };
@@ -13,24 +13,24 @@ export const initialWorkSurfaceOffsetAndScale: WorkSurfaceOffsetAndScale = {
 const minimumScale = 0.25;
 const maximumScale = 4;
 
-export function toWorkspacePoint({ offsetInView, scale }: WorkSurfaceOffsetAndScale, pointInView: ViewPoint) {
+export function toWorkspacePoint({ offsetInView, scale }: CanvasOffsetAndScale, pointInView: ViewPoint) {
   return {
     x: (pointInView.x - offsetInView.x) / scale,
     y: (pointInView.y - offsetInView.y) / scale,
   };
 }
 
-export function toViewPoint({ offsetInView, scale }: WorkSurfaceOffsetAndScale, pointInWorkspace: { x: number; y: number }) {
+export function toViewPoint({ offsetInView, scale }: CanvasOffsetAndScale, pointInWorkspace: { x: number; y: number }) {
   return {
     x: offsetInView.x + pointInWorkspace.x * scale,
     y: offsetInView.y + pointInWorkspace.y * scale,
   };
 }
 
-export function panWorkSurface(
-  { offsetInView, scale }: WorkSurfaceOffsetAndScale,
+export function panCanvas(
+  { offsetInView, scale }: CanvasOffsetAndScale,
   deltaInView: ViewPoint,
-): WorkSurfaceOffsetAndScale {
+): CanvasOffsetAndScale {
   return {
     scale,
     offsetInView: {
@@ -40,11 +40,11 @@ export function panWorkSurface(
   };
 }
 
-export function zoomWorkSurfaceAtPoint(
-  offsetAndScale: WorkSurfaceOffsetAndScale,
+export function zoomCanvasAtPoint(
+  offsetAndScale: CanvasOffsetAndScale,
   pointerInView: ViewPoint,
   scaleFactor: number,
-): WorkSurfaceOffsetAndScale {
+): CanvasOffsetAndScale {
   const { offsetInView, scale: previousScale } = offsetAndScale;
   const scale = Math.min(maximumScale, Math.max(minimumScale, previousScale * scaleFactor));
   if (scale === previousScale) return offsetAndScale;

@@ -1,22 +1,16 @@
 import { useRef } from 'react';
-import type { MouseEvent } from 'react';
-import type { SourceRecord } from '../model/sourceRecord';
-import './sourceMarker.css';
+import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
+import './item.css';
 
-type SourceMarkerProps = {
-  id: string;
-  positionInWorkspace: SourceRecord['positionInWorkspace'];
-  name: string;
-  isOpen: boolean;
-  isSharing: boolean;
-  onOpen: () => void;
+type ItemProps = Omit<ComponentPropsWithoutRef<'button'>, 'type' | 'style' | 'onAuxClick' | 'onKeyDown'> & {
+  positionInWorkspace: { x: number; y: number };
   onRemove: () => void;
 };
 
 const secondaryClickIntervalInMilliseconds = 400;
 const secondaryClickDistanceInPixels = 10;
 
-export function SourceMarker({ id, positionInWorkspace, name, isOpen, isSharing, onOpen, onRemove }: SourceMarkerProps) {
+export function Item({ positionInWorkspace, onRemove, className, children, ...buttonProps }: ItemProps) {
   const previousSecondaryClick = useRef<{ x: number; y: number; time: number } | null>(null);
 
   function removeOnRepeatedSecondaryClick(event: MouseEvent<HTMLButtonElement>) {
@@ -34,15 +28,11 @@ export function SourceMarker({ id, positionInWorkspace, name, isOpen, isSharing,
 
   return (
     <button
-      id={id}
+      {...buttonProps}
       type="button"
-      className="workspace-source-placement"
+      className={className ? `canvas-item ${className}` : 'canvas-item'}
       style={{ left: positionInWorkspace.x, top: positionInWorkspace.y }}
-      aria-haspopup="dialog"
-      aria-expanded={isOpen}
-      aria-controls={isOpen ? 'source-viewer' : undefined}
       aria-keyshortcuts="Delete"
-      onClick={onOpen}
       onAuxClick={removeOnRepeatedSecondaryClick}
       onKeyDown={(event) => {
         if (event.key !== 'Delete') return;
@@ -50,10 +40,7 @@ export function SourceMarker({ id, positionInWorkspace, name, isOpen, isSharing,
         onRemove();
       }}
     >
-      <span className="source-marker">
-        {isSharing && <span className="source-live-dot" role="img" aria-label="공유 중" />}
-        {name}
-      </span>
+      {children}
     </button>
   );
 }

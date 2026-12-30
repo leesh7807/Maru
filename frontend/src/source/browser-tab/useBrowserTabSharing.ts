@@ -32,20 +32,20 @@ export function useBrowserTabSharing() {
     });
   }
 
-  async function shareBrowserTab(sourceId: string) {
+  async function shareBrowserTab(): Promise<string | undefined> {
     const signal = lifetime.current?.signal;
-    if (!signal || signal.aborted || pendingRequest.current) return false;
+    if (!signal || signal.aborted || pendingRequest.current) return;
 
     pendingRequest.current = true;
     setIsChoosingTab(true);
     try {
+      const sourceId = crypto.randomUUID();
       const { stream, track } = await captureBrowserTab();
       if (signal.aborted) {
         stopBrowserTabStream(stream);
-        return false;
+        return;
       }
 
-      stopSharing(sourceId);
       const onShareEnded = () => stopSharing(sourceId);
       track.addEventListener('ended', onShareEnded, { once: true });
       sessionCleanups.current.set(sourceId, () => {
@@ -53,7 +53,7 @@ export function useBrowserTabSharing() {
         stopBrowserTabStream(stream);
       });
       setStreams((current) => new Map(current).set(sourceId, stream));
-      return true;
+      return sourceId;
     } finally {
       pendingRequest.current = false;
       if (!signal.aborted) setIsChoosingTab(false);

@@ -7,12 +7,25 @@ const sourceImportCloseDelayInMilliseconds = 150;
 
 type SourceImportMenuProps = {
   isChoosingTab: boolean;
-  onShareBrowserTab: () => void;
+  shareBrowserTab: () => Promise<string | undefined>;
+  onBrowserTabImported: (sourceId: string) => void;
 };
 
-export function SourceImportMenu({ isChoosingTab, onShareBrowserTab }: SourceImportMenuProps) {
+export function SourceImportMenu({ isChoosingTab, shareBrowserTab, onBrowserTabImported }: SourceImportMenuProps) {
   const menu = useRef<HTMLDivElement>(null);
   const openedByPointer = useRef(false);
+
+  async function importBrowserTab() {
+    menu.current?.hidePopover();
+    try {
+      const sourceId = await shareBrowserTab();
+      if (sourceId) onBrowserTabImported(sourceId);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) {
+        console.warn('탭 공유를 시작하지 못했어요.', error);
+      }
+    }
+  }
 
   useEffect(() => {
     const importMenu = menu.current;
@@ -105,10 +118,7 @@ export function SourceImportMenu({ isChoosingTab, onShareBrowserTab }: SourceImp
         <button
           type="button"
           disabled={isChoosingTab}
-          onClick={() => {
-            menu.current?.hidePopover();
-            onShareBrowserTab();
-          }}
+          onClick={() => void importBrowserTab()}
         >
           탭 공유
         </button>

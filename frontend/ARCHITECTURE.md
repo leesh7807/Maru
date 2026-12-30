@@ -11,13 +11,13 @@
 ### 원본 표시와 작업 공간 배치
 
 - `workspace/model/sourceRecord.ts`는 원본의 ID, 이름, 종류와 작업면에 기록할 위치를 정의한다. `workspace/persistence/temporarySourceStorage.ts`는 임시 원본 기록을 브라우저에 저장하고 복원한다.
-- `workspace/source/`는 원본 종류별로 자료를 가져오는 코드를 둔다. `browser-tab/`은 브라우저 탭의 공유를 시작하고 스트림의 수명을 관리한다.
-- `workspace/view/Workspace.tsx`는 작업면과 가져오기 메뉴, 열린 원본 창을 조립한다. `SourceMarker`는 작업면에 기록된 원본 자리를 표시하고 여는 버튼이다. `WorkSurface`는 이 버튼을 자식으로 받아 줌·이동·그리기를 처리한다.
-- `SourceViewerAdapter`는 열린 원본 기록과 공유 상태에 따라 영상이나 종료 기록을 `SourceViewer`에 전달한다. `workSurfaceCoordinates.ts`는 작업면과 화면 사이의 좌표를 변환하고, 작업면을 옮기거나 확대할 때 화면상 원점과 배율을 갱신한다.
+- `source/browser-tab/`은 브라우저 탭의 공유를 시작하고 스트림의 수명을 관리한다. `workspace/source-ui/`의 `SourceImportMenu`는 공유를 요청하고 성공한 원본의 ID를 `Workspace`에 돌려준다. `Workspace`는 그 원본의 자리를 정하고 저장한 뒤 창을 연다.
+- `workspace/Workspace.tsx`는 캔버스와 가져오기 메뉴, 열린 원본 창을 조립한다. `workspace/canvas/`의 `Item`은 작업면 좌표에 놓이는 화면 요소다. 원본 항목의 이름과 공유 표시는 `SourceLabel`이 그린다. `Canvas`는 항목을 자식으로 받아 줌·이동·그리기를 처리한다.
+- `source-ui/source-window/`의 `SourceViewerAdapter`는 열린 원본 기록과 공유 상태에 따라 영상이나 종료 기록을 `SourceViewer`에 전달한다. `canvasCoordinates.ts`는 작업면과 화면 사이의 좌표를 변환하고, 캔버스를 옮기거나 확대할 때 화면상 원점과 배율을 갱신한다.
 
 ### 작업면과 원본에서 그리기
 
-- `drawing/`은 작업면과 원본이 함께 쓰는 획 입력, 보정, 고리 판정과 표시를 둔다. `WorkSurface`와 `SourceVideoPreview`는 `DrawingCanvas`로 그릴 수 있는 화면 영역과 화면 좌표를 표시 좌표로 바꾸는 함수를 `useStrokeDrawing`에 넘긴다. 공유 영상에서는 여백을 뺀 영상의 보이는 영역을 기준으로 삼는다.
+- `drawing/`은 작업면과 원본이 함께 쓰는 획 입력, 보정, 고리 판정과 표시를 둔다. `Canvas`와 `SourceVideoPreview`는 `DrawingCanvas`로 그릴 수 있는 화면 영역과 화면 좌표를 표시 좌표로 바꾸는 함수를 `useStrokeDrawing`에 넘긴다. 공유 영상에서는 여백을 뺀 영상의 보이는 영역을 기준으로 삼는다.
 - 고리는 획을 시작할 때 정한 영역의 짧은 변을 단위로 판정한다. 가로와 세로에 같은 단위를 쓰므로 화면 비율이 달라져도 획의 모양이 달라지지 않는다. 클릭과 그리기를 구분하는 이동 거리는 두 화면에서 같은 화면 픽셀 기준을 쓴다.
 - `LinePreview`는 그리는 동안의 획과 손을 뗀 뒤 판정된 닫힌 윤곽을 표시한다. 영상에서는 그림과 영상에 같은 확대·이동을 적용한다. 원본 내용을 잘라내거나 조각을 배치하는 규칙은 발췌 기능이 맡는다.
 
