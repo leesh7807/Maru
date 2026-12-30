@@ -3,6 +3,18 @@ body {
 }
 
 .workspace {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   background: #faf9f7;
+}
+
+.workspace::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: url('./paper-grain.png');
+  opacity: 0.2;
+  pointer-events: none;
+  content: '';
 }
