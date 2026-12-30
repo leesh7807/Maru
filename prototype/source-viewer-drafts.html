@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>마루 원본 보기 시안</title>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root {
+      --paper: #faf9f7;
+      --ink: #302e2c;
+      --muted: #6b6560;
+      --rule: #e6e2dc;
+      --stroke: #655b53;
+      --live: #b7323b;
+      font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--stroke); outline-offset: 3px; }
+    h1, h2, p { margin: 0; }
+    main { width: min(1100px, calc(100% - 36px)); margin: 0 auto; padding: 29px 0 24px; }
+    h1 { font-size: 23px; font-weight: 680; letter-spacing: -0.04em; }
+
+    .mode-picker { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 12px; }
+    .mode-picker button {
+      padding: 5px 1px 6px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: left;
+    }
+    .mode-picker button[aria-pressed="true"] { border-color: var(--stroke); color: var(--ink); font-weight: 640; }
+
+    .workspace-demo {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      height: clamp(440px, 55vw, 610px);
+      border: 1px solid var(--rule);
+      background: var(--paper);
+    }
+
+    .workspace-demo::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: url('../frontend/src/workspace/paper-grain.png') repeat;
+      background-size: 128px;
+      opacity: 0.18;
+      pointer-events: none;
+      content: '';
+    }
+
+    .edge-tab {
+      position: absolute;
+      left: 0;
+      top: 45%;
+      width: 6px;
+      height: 46px;
+      border-radius: 0 5px 5px 0;
+      background: var(--stroke);
+      opacity: 0.5;
+    }
+
+    .workspace-objects { position: absolute; inset: 0; pointer-events: none; }
+
+    .source-marker {
+      position: absolute;
+      top: 33%;
+      left: 12%;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 37px;
+      padding: 6px 10px;
+      border: 1px dashed var(--stroke);
+      background: var(--paper);
+      font-size: 14px;
+      pointer-events: auto;
+    }
+
+    .live-dot { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+    .workspace-demo[data-sharing="false"] .live-dot { display: none; }
+
+    .workspace-excerpt {
+      position: absolute;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      text-align: left;
+      pointer-events: auto;
+    }
+
+    .workspace-excerpt:focus, .workspace-excerpt[data-highlight] {
+      outline: 1.5px solid var(--stroke);
+      outline-offset: 7px;
+    }
+
+    .text-excerpt { bottom: 22%; left: 10%; max-width: 21ch; font-size: 16px; line-height: 1.62; word-break: keep-all; }
+    .image-excerpt { top: 13%; right: 8%; width: clamp(76px, 13%, 132px); aspect-ratio: 1; }
+    .image-excerpt img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 19% center; }
+
+    .source-surface {
+      position: absolute;
+      top: 16%;
+      left: 24%;
+      width: min(65%, 720px);
+      overflow: hidden;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--paper);
+      box-shadow: 0 8px 24px rgb(48 46 44 / 12%);
+    }
+
+    .captured-page {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 5%;
+      padding: 6%;
+      aspect-ratio: 2.2;
+      background: #fff;
+      color: #292e28;
+      container-type: inline-size;
+    }
+
+    .captured-page h2 { font-size: clamp(17px, 4.3cqw, 34px); line-height: 1.17; letter-spacing: -0.05em; word-break: keep-all; }
+    .captured-page p { margin-top: 0.6em; font-size: clamp(11px, 1.9cqw, 15px); line-height: 1.55; color: #555c51; word-break: keep-all; }
+    .captured-page img { display: block; width: 100%; max-height: 100%; object-fit: cover; aspect-ratio: 1.52; }
+
+    .source-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px 18px;
+      min-height: 46px;
+      padding: 6px 9px 6px 12px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .source-name { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+    .excerpt-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 9px; min-width: 0; margin-inline-start: auto; }
+    .excerpt-links > span { color: var(--muted); font-size: 12px; }
+    .excerpt-links button {
+      max-width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      text-align: left;
+      text-decoration: underline;
+      text-decoration-color: #b7aea6;
+      text-underline-offset: 3px;
+    }
+    .excerpt-links button:hover { text-decoration-color: var(--ink); }
+
+    .stop-sharing {
+      display: inline-grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 34px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--live);
+    }
+    .stop-sharing::before { width: 11px; height: 11px; background: currentColor; content: ''; }
+    .stop-sharing:hover { border-color: currentColor; }
+
+    .source-record { padding: 18px 15px; }
+    .source-record h2 { margin-bottom: 5px; font-size: 17px; }
+    .source-record p { color: var(--muted); font-size: 13px; }
+
+    .back-to-workspace {
+      position: absolute;
+      top: 5%;
+      left: 5%;
+      padding: 4px 0;
+      border: 0;
+      background: transparent;
+      font-size: 14px;
+    }
+
+    .workspace-demo[data-mode="zoom"] .source-marker { top: 39%; left: 50%; translate: -50% -50%; }
+    .workspace-demo[data-mode="zoom"] .source-surface {
+      top: 12%;
+      left: 50%;
+      translate: -50%;
+      width: min(83%, 900px);
+      box-shadow: 0 2px 8px rgb(48 46 44 / 7%);
+    }
+    .workspace-demo[data-mode="zoom"][data-open="true"] .source-marker { visibility: hidden; }
+    .workspace-demo[data-mode="zoom"][data-open="true"] .workspace-excerpt { opacity: 0.45; }
+
+    .workspace-demo[data-mode="inside"] .source-marker { top: 39%; left: 50%; translate: -50% -50%; }
+    .workspace-demo[data-mode="inside"][data-open="true"] .workspace-objects { visibility: hidden; }
+    .workspace-demo[data-mode="inside"][data-open="true"] .edge-tab { visibility: hidden; }
+    .workspace-demo[data-mode="inside"] .source-surface {
+      top: 16%;
+      left: 50%;
+      translate: -50%;
+      width: min(88%, 930px);
+      border-radius: 3px;
+      box-shadow: none;
+    }
+
+    .workspace-demo[data-sharing="false"] .source-surface { width: min(85%, 380px); }
+    .mode-note { margin-top: 11px; color: var(--muted); font-size: 14px; line-height: 1.55; word-break: keep-all; }
+
+    @media (max-width: 680px) {
+      main { width: calc(100% - 24px); padding-top: 21px; }
+      .source-surface, .workspace-demo[data-mode="zoom"] .source-surface, .workspace-demo[data-mode="inside"] .source-surface {
+        top: 25%;
+        left: 50%;
+        translate: -50%;
+        width: 91%;
+      }
+      .workspace-demo[data-mode="floating"] .source-marker { top: 13%; left: 6%; }
+      .text-excerpt { bottom: 11%; left: 8%; font-size: 14px; }
+      .image-excerpt { top: 8%; right: 7%; width: 68px; }
+      .source-strip { gap: 6px 9px; padding: 6px 7px; }
+      .source-name { font-size: 12px; }
+      .excerpt-links { gap: 2px 7px; }
+      .excerpt-links > span, .excerpt-links button { font-size: 11px; }
+      .captured-page h2 { font-size: clamp(14px, 6cqw, 23px); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>원본을 여는 세 가지 방식</h1>
+    <nav class="mode-picker" aria-label="원본 보기 시안">
+      <button type="button" data-mode="floating" aria-pressed="false">작업면 위에 띄우기</button>
+      <button type="button" data-mode="zoom" aria-pressed="true">원본 자리에서 확대</button>
+      <button type="button" data-mode="inside" aria-pressed="false">원본 안으로 들어가기</button>
+    </nav>
+
+    <section class="workspace-demo" data-mode="zoom" data-open="true" data-sharing="true" aria-label="마루 작업면 시안">
+      <span class="edge-tab" aria-hidden="true"></span>
+      <div class="workspace-objects">
+        <button type="button" class="source-marker" aria-controls="source-surface" aria-expanded="true">
+          <span class="live-dot" aria-hidden="true"></span>브라우저 탭
+        </button>
+        <button type="button" class="workspace-excerpt text-excerpt" id="leaf-excerpt">가는 잎맥이 가장자리로 퍼진다.</button>
+        <button type="button" class="workspace-excerpt image-excerpt" id="orange-excerpt" aria-label="오렌지 이미지 조각">
+          <img src="./sample.png" alt="말린 오렌지와 식물 표본">
+        </button>
+      </div>
+      <button type="button" class="back-to-workspace" hidden>‹ 작업면</button>
+
+      <section class="source-surface" id="source-surface" tabindex="-1" aria-label="브라우저 탭 원본">
+        <article class="captured-page" aria-label="공유하는 화면 예시">
+          <div>
+            <h2>식물 관찰 노트</h2>
+            <p>가는 잎맥이 가장자리로 퍼진다.</p>
+          </div>
+          <img src="./sample.png" alt="말린 오렌지, 잎, 돌과 꽃을 놓은 사진">
+        </article>
+        <div class="source-record" hidden>
+          <h2>식물 관찰 노트</h2>
+          <p>이 원본에서 꺼낸 두 조각</p>
+        </div>
+        <div class="source-strip">
+          <span class="source-name"><span class="live-dot" aria-hidden="true"></span>브라우저 탭</span>
+          <div class="excerpt-links">
+            <span>꺼낸 조각</span>
+            <button type="button" data-excerpt="leaf-excerpt">잎맥 문장</button>
+            <button type="button" data-excerpt="orange-excerpt">오렌지 이미지</button>
+          </div>
+          <button type="button" class="stop-sharing" aria-label="공유 중지" title="공유 중지"></button>
+        </div>
+      </section>
+    </section>
+    <p class="mode-note">바탕을 눌러 접은 뒤 점선 자리를 누르면, 그 자리에서 화면이 다시 커집니다.</p>
+  </main>
+
+  <script>
+    const workspace = document.querySelector('.workspace-demo');
+    const marker = document.querySelector('.source-marker');
+    const source = document.querySelector('.source-surface');
+    const capturedPage = document.querySelector('.captured-page');
+    const record = document.querySelector('.source-record');
+    const stopButton = document.querySelector('.stop-sharing');
+    const backButton = document.querySelector('.back-to-workspace');
+    const note = document.querySelector('.mode-note');
+    const modes = document.querySelectorAll('.mode-picker button');
+    const excerpts = document.querySelectorAll('.workspace-excerpt');
+    const notes = {
+      floating: '원본을 옆에 띄우고 같은 작업면을 쓴다. 바탕을 누르면 원본이 접힌다.',
+      zoom: '바탕을 눌러 접은 뒤 점선 자리를 누르면, 그 자리에서 화면이 다시 커집니다.',
+      inside: '원본을 보는 자리가 독립적으로 펼쳐진다. 왼쪽 위 작업면을 누르면 돌아간다.',
+    };
+
+    function setSharing(sharing) {
+      workspace.dataset.sharing = String(sharing);
+      capturedPage.hidden = !sharing;
+      record.hidden = sharing;
+      stopButton.hidden = !sharing;
+      marker.setAttribute('aria-label', sharing ? '브라우저 탭, 공유 중' : '브라우저 탭, 공유 기록');
+    }
+
+    function setOpen(open) {
+      const markerBounds = marker.getBoundingClientRect();
+      workspace.dataset.open = String(open);
+      marker.setAttribute('aria-expanded', String(open));
+      source.hidden = !open;
+      backButton.hidden = !open || workspace.dataset.mode !== 'inside';
+
+      if (open && workspace.dataset.mode === 'zoom' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const bounds = source.getBoundingClientRect();
+        const distanceX = markerBounds.left + markerBounds.width / 2 - bounds.left - bounds.width / 2;
+        const distanceY = markerBounds.top + markerBounds.height / 2 - bounds.top - bounds.height / 2;
+        source.animate([
+          { transform: `translate(${distanceX}px, ${distanceY}px) scale(0.25)`, opacity: 0.45 },
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        ], { duration: 230, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      }
+    }
+
+    for (const mode of modes) {
+      mode.addEventListener('click', () => {
+        workspace.dataset.mode = mode.dataset.mode;
+        for (const option of modes) option.setAttribute('aria-pressed', String(option === mode));
+        for (const excerpt of excerpts) delete excerpt.dataset.highlight;
+        note.textContent = notes[mode.dataset.mode];
+        setSharing(true);
+        setOpen(true);
+      });
+    }
+
+    marker.addEventListener('click', () => {
+      setOpen(true);
+      source.focus({ preventScroll: true });
+    });
+    stopButton.addEventListener('click', () => {
+      setSharing(false);
+      source.focus({ preventScroll: true });
+    });
+    backButton.addEventListener('click', () => {
+      setOpen(false);
+      marker.focus({ preventScroll: true });
+    });
+    workspace.addEventListener('click', (event) => {
+      if (event.target === workspace) setOpen(false);
+    });
+    workspace.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && workspace.dataset.open === 'true') {
+        setOpen(false);
+        marker.focus();
+      }
+    });
+
+    for (const link of document.querySelectorAll('[data-excerpt]')) {
+      link.addEventListener('click', () => {
+        setOpen(false);
+        for (const excerpt of excerpts) delete excerpt.dataset.highlight;
+        const excerpt = document.getElementById(link.dataset.excerpt);
+        excerpt.dataset.highlight = '';
+        excerpt.focus();
+      });
+    }
+
+    setSharing(true);
+  </script>
+</body>
+</html>
