@@ -1,13 +1,4 @@
-import type { LinePoint } from './smoothLine';
-
-export type LineBounds = Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
-
-export type LineGeometry = {
-  bounds: LineBounds;
-  toContentPoint: (pointOnScreen: LinePoint) => LinePoint;
-};
-
-export type GetLineGeometry = (element: HTMLElement) => LineGeometry | null;
+import type { LineBounds, LinePoint } from './model/line';
 
 export function containsScreenPoint(bounds: LineBounds, { x, y }: LinePoint) {
   return x >= bounds.left && x <= bounds.left + bounds.width

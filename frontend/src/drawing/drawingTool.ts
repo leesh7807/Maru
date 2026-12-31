@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
-import { findClosedLineOutline } from './findClosedLineOutline';
-import { containsScreenPoint, toNormalizedLinePoint, toScreenPoint } from './mapLineCoordinates';
-import type { GetLineGeometry, LineGeometry } from './mapLineCoordinates';
+import { findLoop } from './findLoop';
+import { containsScreenPoint, toNormalizedLinePoint, toScreenPoint } from './lineCoordinates';
+import type { DrawingResult, GetLineGeometry, LineGeometry, LinePoint, LineSmoothingOptions } from './model/line';
 import { moveLinePointTowardPointer, resolveFollowHalfLifeInMilliseconds } from './smoothLine';
-import type { LinePoint, LineSmoothingOptions } from './smoothLine';
 
 type ActiveLine = {
   pointerOnScreen: LinePoint;
@@ -34,10 +33,9 @@ function recordPointerPoint(line: ActiveLine, point: LinePoint) {
   if (last.x !== point.x || last.y !== point.y) line.pointsOnScreen.push(point);
 }
 
-export function useDrawLine(getLineGeometry: GetLineGeometry, {
+export function useDrawingTool(getLineGeometry: GetLineGeometry, {
   lineSmoothing,
-  onClosedOutline,
-}: { lineSmoothing?: LineSmoothingOptions; onClosedOutline?: (outline: readonly LinePoint[]) => void } = {}) {
+}: { lineSmoothing?: LineSmoothingOptions } = {}) {
   const gestureRef = useRef<LineGesture | null>(null);
   const suppressPointerClick = useRef(false);
   const [linePoints, setLinePoints] = useState<LinePoint[]>([]);
@@ -149,23 +147,28 @@ export function useDrawLine(getLineGeometry: GetLineGeometry, {
     if (gesture.line) setLinePoints([]);
   }
 
-  function finishLine(event: PointerEvent<HTMLElement>) {
+  function finishLine(event: PointerEvent<HTMLElement>): DrawingResult | null {
     const gesture = gestureRef.current;
-    if (gesture?.pointerId !== event.pointerId || event.button !== 0) return;
+    if (gesture?.pointerId !== event.pointerId || event.button !== 0) return null;
     const { geometry, line } = gesture;
     if (line || exceedsDragThreshold(event, gesture.startOnScreen)) suppressPointerClick.current = true;
 
-    if (line) {
-      recordPointerPoint(line, { x: event.clientX, y: event.clientY });
-      const { bounds, toContentPoint } = geometry;
-      const outline = findClosedLineOutline(line.pointsOnScreen.map((point) => toNormalizedLinePoint(bounds, point)));
-      const outlineOnScreen = outline?.map((point) => toScreenPoint(bounds, point));
-      if (outlineOnScreen?.every((point) => containsScreenPoint(bounds, point))) {
-        onClosedOutline?.(outlineOnScreen.map(toContentPoint));
-      }
+    if (!line) {
+      cancelLine(event);
+      return null;
     }
 
+    recordPointerPoint(line, { x: event.clientX, y: event.clientY });
+    const { bounds, toContentPoint } = geometry;
+    const outline = findLoop(line.pointsOnScreen.map((point) => toNormalizedLinePoint(bounds, point)));
+    const outlineOnScreen = outline?.map((point) => toScreenPoint(bounds, point));
     cancelLine(event);
+    return {
+      line: line.pointsOnScreen.map(toContentPoint),
+      outline: outlineOnScreen?.every((point) => containsScreenPoint(bounds, point))
+        ? outlineOnScreen.map(toContentPoint)
+        : null,
+    };
   }
 
   function preventClickAfterLine(event: MouseEvent<HTMLElement>) {

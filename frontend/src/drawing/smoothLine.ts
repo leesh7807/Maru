@@ -1,9 +1,4 @@
-export type LinePoint = { x: number; y: number };
-
-export type LineSmoothingOptions = {
-  /** Time for the trailing line to cover half the remaining distance. Zero disables smoothing. */
-  followHalfLifeInMilliseconds?: number;
-};
+import type { LinePoint, LineSmoothingOptions } from './model/line';
 
 const defaultFollowHalfLifeInMilliseconds = 24;
 const snapDistanceInPixels = 0.5;

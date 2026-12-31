@@ -1,10 +1,10 @@
-import { captureRegion, getRegionBounds } from './captureRegion';
-import { containsOutlinePoint } from './item/cutout';
-import type { ItemBounds, ItemPoint } from './item/imageItem';
+import { getOutlineBounds } from '../image';
+import type { ImagePoint } from '../image';
+import type { WorkspaceView } from './model/view';
 import { toViewPoint, toWorkspacePoint } from './navigateWorkspace';
-import type { WorkspaceView } from './navigateWorkspace';
+import { containsOutlinePoint } from './selection';
 
-function crossesRect(a: ItemPoint, b: ItemPoint, rect: DOMRect) {
+function crossesRect(a: ImagePoint, b: ImagePoint, rect: DOMRect) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   return (dx !== 0 && [rect.left, rect.right].some((x) => {
@@ -18,13 +18,13 @@ function crossesRect(a: ItemPoint, b: ItemPoint, rect: DOMRect) {
   }));
 }
 
-export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, outline: readonly ItemPoint[], region: ItemBounds) {
+export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, outline: readonly ImagePoint[]) {
   const bounds = workspace.getBoundingClientRect();
   const outlineOnScreen = outline.map((point) => {
     const mapped = toViewPoint(view, point);
     return { x: mapped.x + bounds.left, y: mapped.y + bounds.top };
   });
-  const areaOnScreen = getRegionBounds(outlineOnScreen);
+  const areaOnScreen = getOutlineBounds(outlineOnScreen);
   const items = Array.from(workspace.querySelectorAll<HTMLElement>('[data-workspace-item]'));
   const nearbyItems = new Set(items.filter((element) => {
     if (getComputedStyle(element).visibility === 'hidden') return false;
@@ -40,7 +40,7 @@ export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, ou
     ));
   }).map((item) => item.getAttribute('data-workspace-item') ?? '').filter(Boolean);
 
-  const image = import('html-to-image').then(({ toCanvas }) => toCanvas(workspace, {
+  const source = import('html-to-image').then(({ toCanvas }) => toCanvas(workspace, {
     pixelRatio: 1,
     skipFonts: true,
     filter: (node) => {
@@ -48,17 +48,16 @@ export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, ou
       if (node.matches('.line-preview, [popover]')) return false;
       return !node.hasAttribute('data-workspace-item') || nearbyItems.has(node as HTMLElement);
     },
-  })).then((snapshot) => captureRegion({
-    source: snapshot,
+  }));
+
+  return {
+    source,
     sourceBounds: {
       ...toWorkspacePoint(view, { x: 0, y: 0 }),
       width: bounds.width / view.scale,
       height: bounds.height / view.scale,
     },
-    outline,
-    region,
     scale: view.scale,
-  }));
-
-  return { image, itemIds };
+    itemIds,
+  };
 }

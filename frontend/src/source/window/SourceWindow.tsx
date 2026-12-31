@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import './sourceViewer.css';
+import './sourceWindow.css';
 
-type SourceViewerProps = {
+type SourceWindowProps = {
   name: string;
   openingPointInView: { x: number; y: number };
   recordContent: ReactNode;
@@ -13,14 +13,14 @@ type SourceViewerProps = {
 
 const outsideClickToleranceInPixels = 5;
 
-export function SourceViewer({
+export function SourceWindow({
   name,
   openingPointInView,
   recordContent,
   content,
   onClose,
   onCloseFromKeyboard,
-}: SourceViewerProps) {
+}: SourceWindowProps) {
   const viewerRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {

@@ -1,10 +1,10 @@
-import type { LinePoint } from './smoothLine';
+import type { LinePoint } from './model/line';
 
 // Distances are relative to the shorter side of the drawable area.
 const closingTolerance = 0.01;
 const minimumLoopArea = 0.02 ** 2;
 
-export function findClosedLineOutline(points: readonly LinePoint[]): LinePoint[] | null {
+export function findLoop(points: readonly LinePoint[]): LinePoint[] | null {
   if (points.length < 4) return null;
 
   // Take the first usable crossing and leave out any tails outside the loop.

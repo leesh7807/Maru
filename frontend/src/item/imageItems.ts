@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadImageItems, removeImageItem, saveNewImageItem, updateImageItem } from '../persistence/imageItemStorage';
-import type { ImageItemWithAsset, ItemBounds } from './imageItem';
+import { loadImageItems, removeImageItem, saveNewImageItem, updateImageItem } from './persistence/imageItemStorage';
+import type { ImageItemWithAsset, ItemBounds } from './model/item';
 import { createImageItem } from './createImageItem';
 import type { NewImageItem } from './createImageItem';
 

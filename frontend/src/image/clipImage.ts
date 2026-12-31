@@ -1,8 +1,8 @@
-import type { ItemBounds, ItemImage, ItemPoint } from './item/imageItem';
+import type { ClippedImage, ImageBounds, ImagePoint } from './model/image';
 
 const maximumCapturePixels = 4096 ** 2;
 
-export function getRegionBounds(outline: readonly ItemPoint[]): ItemBounds {
+export function getOutlineBounds(outline: readonly ImagePoint[]): ImageBounds {
   const first = outline[0];
   let left = first.x;
   let top = first.y;
@@ -17,7 +17,7 @@ export function getRegionBounds(outline: readonly ItemPoint[]): ItemBounds {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-export function getRegionPath(outline: readonly ItemPoint[]) {
+function getRegionPath(outline: readonly ImagePoint[]) {
   const path = new Path2D();
   path.moveTo(outline[0].x, outline[0].y);
   for (const point of outline.slice(1)) path.lineTo(point.x, point.y);
@@ -25,7 +25,7 @@ export function getRegionPath(outline: readonly ItemPoint[]) {
   return path;
 }
 
-export async function captureRegion({
+export async function clipImage({
   source,
   sourceBounds,
   outline,
@@ -33,11 +33,11 @@ export async function captureRegion({
   scale = 1,
 }: {
   source: CanvasImageSource;
-  sourceBounds: ItemBounds;
-  outline: readonly ItemPoint[];
-  region: ItemBounds;
+  sourceBounds: ImageBounds;
+  outline: readonly ImagePoint[];
+  region: ImageBounds;
   scale?: number;
-}): Promise<ItemImage> {
+}): Promise<ClippedImage> {
   const image = document.createElement('canvas');
   const outputScale = Math.min(scale, Math.sqrt(maximumCapturePixels / (region.width * region.height)));
   image.width = Math.max(1, Math.ceil(region.width * outputScale));

@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { SourceItem } from '../item/sourceItem';
+import type { SourceItem } from '../../item';
 import './sourceButton.css';
 
 type SourceButtonProps = {
   id: string;
   sourceId: string;
-  positionInWorkspace: SourceItem['positionInWorkspace'];
+  positionInWorkspace: SourceItem['placement'];
   name: string;
   isOpen: boolean;
   isSharing: boolean;

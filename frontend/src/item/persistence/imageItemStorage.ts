@@ -1,4 +1,4 @@
-import type { ImageItem, ImageItemWithAsset } from '../item/imageItem';
+import type { ImageItem, ImageItemWithAsset } from '../model/item';
 
 const maximumImageBytes = 128 * 1024 * 1024;
 

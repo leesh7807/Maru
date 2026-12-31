@@ -1,9 +1,4 @@
-type ViewPoint = { x: number; y: number };
-
-export type WorkspaceView = {
-  offsetInView: ViewPoint;
-  scale: number;
-};
+import type { ViewPoint, WorkspaceView } from './model/view';
 
 export const initialWorkspaceView: WorkspaceView = {
   offsetInView: { x: 0, y: 0 },

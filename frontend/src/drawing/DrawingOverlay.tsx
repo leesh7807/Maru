@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
-import type { LinePoint } from './smoothLine';
-import './linePreview.css';
+import type { LinePoint } from './model/line';
+import './drawingOverlay.css';
 
-type LinePreviewProps = {
+type DrawingOverlayProps = {
   linePoints: readonly LinePoint[];
   outlines: readonly { id: string; points: readonly LinePoint[]; pending: boolean }[];
   highlightedOutlineId?: string;
@@ -27,7 +27,7 @@ function getLinePath(points: readonly LinePoint[]) {
   return `${linePath} L ${last.x} ${last.y}`;
 }
 
-export function LinePreview({ linePoints, outlines, highlightedOutlineId, contentSize, style }: LinePreviewProps) {
+export function DrawingOverlay({ linePoints, outlines, highlightedOutlineId, contentSize, style }: DrawingOverlayProps) {
   const clipId = useId();
   const linePath = linePoints.length >= 2 ? getLinePath(linePoints) : null;
   if (!linePath && outlines.length === 0) return null;

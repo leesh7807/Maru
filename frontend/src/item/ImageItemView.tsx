@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { ImageOrigin } from './imageItem';
+import type { ImageOrigin } from './model/item';
 import './imageItem.css';
 
 export function ImageItemView({ image, origin, style, name, itemId, onRemove }: {

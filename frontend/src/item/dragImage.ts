@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import type { ImageOrigin, ItemBounds, ItemPoint } from './imageItem';
+import type { ImageOrigin, ItemBounds, ItemPoint } from './model/item';
 
 type DragImageOptions = {
   id: string;
