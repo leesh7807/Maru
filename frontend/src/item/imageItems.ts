@@ -8,7 +8,8 @@ export function useImageItems(onNotice: (message: string) => void) {
   const [imageItems, setImageItems] = useState<ImageItemWithAsset[]>([]);
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const order = useRef(0);
-  const savingItems = useRef(new Set<string>());
+  const busyImages = useRef(new Set<string>());
+  const placementSaves = useRef(new Map<string, { saved: ImageItemWithAsset; pending: Promise<void> }>());
 
   useEffect(() => {
     let cancelled = false;
@@ -32,52 +33,67 @@ export function useImageItems(onNotice: (message: string) => void) {
     console.warn('Could not save image item.', error);
   }
 
-  function isSavingImage(id: string) {
-    return savingItems.current.has(id);
+  function showImageItem(entry: ImageItemWithAsset) {
+    setImageItems((current) => [...current.filter(({ item }) => item.id !== entry.item.id), entry]
+      .sort((first, second) => first.item.order - second.item.order));
+  }
+
+  function isImageBusy(id: string) {
+    return busyImages.current.has(id);
   }
 
   async function addImageItem(placement: NewImageItem): Promise<boolean> {
     const { id, image } = placement;
-    if (isSavingImage(id)) return false;
+    if (isImageBusy(id)) return false;
     if (!imagesLoaded) {
       onNotice('조각 저장 공간을 열지 못했어요.');
       return false;
     }
     const item = createImageItem(placement, ++order.current);
-    savingItems.current.add(id);
+    busyImages.current.add(id);
     try {
       await saveNewImageItem(item, image.blob);
-      setImageItems((current) => [...current, { item, image: image.blob }]);
+      showImageItem({ item, image: image.blob });
       onNotice('');
       return true;
     } catch (error) {
       reportStorageError(error);
       return false;
     } finally {
-      savingItems.current.delete(id);
+      busyImages.current.delete(id);
     }
   }
 
-  async function moveImageItem({ item, image }: ImageItemWithAsset, placement: ItemBounds) {
-    if (isSavingImage(item.id)) return;
-    const moved = { ...item, placement, order: ++order.current };
-    savingItems.current.add(item.id);
-    try {
-      await updateImageItem(moved);
-      setImageItems((current) => [...current.filter((entry) => entry.item.id !== item.id), { item: moved, image }]);
-      onNotice('');
-    } catch (error) {
-      reportStorageError(error);
-    } finally {
-      savingItems.current.delete(item.id);
-    }
+  function moveImageItem(entry: ImageItemWithAsset, placement: ItemBounds) {
+    const { item, image } = entry;
+    if (isImageBusy(item.id)) return;
+
+    const moved = { item: { ...item, placement, order: ++order.current }, image };
+    const save = placementSaves.current.get(item.id) ?? { saved: entry, pending: Promise.resolve() };
+    showImageItem(moved);
+
+    const pending = save.pending.then(async () => {
+      try {
+        await updateImageItem(moved.item);
+        save.saved = moved;
+        if (save.pending === pending) onNotice('');
+      } catch (error) {
+        if (save.pending !== pending) return;
+        showImageItem(save.saved);
+        reportStorageError(error);
+      }
+    });
+    save.pending = pending;
+    placementSaves.current.set(item.id, save);
   }
 
   async function deleteImageItem({ item, image }: ImageItemWithAsset): Promise<boolean> {
-    if (isSavingImage(item.id)) return false;
-    savingItems.current.add(item.id);
+    if (isImageBusy(item.id)) return false;
+    busyImages.current.add(item.id);
     try {
+      await placementSaves.current.get(item.id)?.pending;
       await removeImageItem(item, image);
+      placementSaves.current.delete(item.id);
       setImageItems((current) => current.filter((entry) => entry.item.id !== item.id));
       onNotice('');
       return true;
@@ -85,9 +101,9 @@ export function useImageItems(onNotice: (message: string) => void) {
       reportStorageError(error);
       return false;
     } finally {
-      savingItems.current.delete(item.id);
+      busyImages.current.delete(item.id);
     }
   }
 
-  return { imageItems, isSavingImage, addImageItem, moveImageItem, deleteImageItem };
+  return { imageItems, isImageBusy, addImageItem, moveImageItem, deleteImageItem };
 }

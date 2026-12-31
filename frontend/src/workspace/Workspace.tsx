@@ -35,7 +35,7 @@ export function Workspace() {
   const sources = useSourceAdapter();
   const openedSource = items.items.find(({ item }) => item.id === sources.openedSourceId);
   const workspaceSelections = selections.filter(({ origin }) => origin.kind === 'workspace');
-  const { isSavingImage, addImageItem, moveImageItem } = items.images;
+  const { isImageBusy, addImageItem, moveImageItem } = items.images;
   const { hasImageDrag, preview, startDrag } = items.drag;
   const menu = items.menu;
   const drawing = useDrawingAdapter((element) => {
@@ -183,7 +183,7 @@ export function Workspace() {
 
   function pickSelection(event: PointerEvent<HTMLElement>, selection: ImageSelection, boundsOnScreen: ItemBounds) {
     const { image, id, origin } = selection;
-    if (!image || selection.isPlacing || isSavingImage(id)) return;
+    if (!image || selection.isPlacing || isImageBusy(id)) return;
     startDrag(event, {
       id, image: image.blob, origin, boundsOnScreen, movingItem: false,
       placeAt(bounds, pointer) {
@@ -200,13 +200,13 @@ export function Workspace() {
 
   function pickImageItem(event: PointerEvent<HTMLElement>, entry: ImageItemWithAsset) {
     const { item, image } = entry;
-    if (isSavingImage(item.id)) return;
+    if (isImageBusy(item.id)) return;
     startDrag(event, {
       id: item.id, image, origin: item.origin, movingItem: true,
       boundsOnScreen: getBoundsOnScreen(item.placement, event.currentTarget),
       placeAt(bounds, pointer) {
         const placement = getPlacement(bounds, pointer);
-        if (placement) void moveImageItem(entry, placement);
+        if (placement) moveImageItem(entry, placement);
       },
     });
   }
