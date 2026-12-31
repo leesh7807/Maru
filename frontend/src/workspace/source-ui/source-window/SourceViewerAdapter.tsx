@@ -1,9 +1,9 @@
-import type { SourceRecord } from '../../model/sourceRecord';
+import type { SourceItem } from '../../item/sourceItem';
 import { SourceVideoPreview } from './SourceVideoPreview';
 import { SourceViewer } from './SourceViewer';
 
 type SourceViewerAdapterProps = {
-  record: SourceRecord;
+  source: SourceItem;
   openingPointInView: { x: number; y: number };
   stream: MediaStream | undefined;
   onClose: () => void;
@@ -12,14 +12,14 @@ type SourceViewerAdapterProps = {
 };
 
 export function SourceViewerAdapter({
-  record,
+  source,
   openingPointInView,
   stream,
   onClose,
   onCloseFromKeyboard,
   onStopSharing,
 }: SourceViewerAdapterProps) {
-  const name = record.title?.trim() || record.name;
+  const name = source.title?.trim() || source.name;
   const content = stream ? {
     preview: <SourceVideoPreview name={name} stream={stream} />,
     actions: (

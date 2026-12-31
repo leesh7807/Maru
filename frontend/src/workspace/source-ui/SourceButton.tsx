@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { SourceRecord } from '../model/sourceRecord';
+import type { SourceItem } from '../item/sourceItem';
 import './sourceButton.css';
 
 type SourceButtonProps = {
   id: string;
-  positionInWorkspace: SourceRecord['positionInWorkspace'];
+  positionInWorkspace: SourceItem['positionInWorkspace'];
   name: string;
   isOpen: boolean;
   isSharing: boolean;

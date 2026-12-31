@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import { useBrowserTabSharing } from '../source/browser-tab/useBrowserTabSharing';
+import { createBrowserTabSourceItem } from './item/createBrowserTabSourceItem';
+import type { SourceItem } from './item/sourceItem';
 import { LinePreview } from './line/LinePreview';
 import { useDrawLine } from './line/useDrawLine';
-import { createBrowserTabSourceRecord } from './model/sourceRecord';
-import type { SourceRecord } from './model/sourceRecord';
 import { initialWorkspaceView, moveViewBy, toViewPoint, toWorkspacePoint, zoomViewAtPoint } from './navigateWorkspace';
 import {
-  loadTemporarySourceRecords,
-  removeTemporarySourceRecord,
-  saveTemporarySourceRecord,
+  loadTemporarySourceItems,
+  removeTemporarySourceItem,
+  saveTemporarySourceItem,
 } from './persistence/temporarySourceStorage';
 import { SourceImportMenu } from './source-ui/SourceImportMenu';
 import { SourceButton } from './source-ui/SourceButton';
@@ -35,10 +35,10 @@ export function Workspace() {
   const viewDrag = useRef<ViewDrag | null>(null);
   const [view, setView] = useState(initialWorkspaceView);
   const [isMovingView, setIsMovingView] = useState(false);
-  const [sourceRecords, setSourceRecords] = useState(loadTemporarySourceRecords);
+  const [sourceItems, setSourceItems] = useState(loadTemporarySourceItems);
   const [openedSource, setOpenedSource] = useState<OpenedSource | null>(null);
   const { streams, isChoosingTab, shareBrowserTab, stopSharing } = useBrowserTabSharing();
-  const openedSourceRecord = sourceRecords.find((record) => record.id === openedSource?.id);
+  const openedSourceItem = sourceItems.find((source) => source.id === openedSource?.id);
   const line = useDrawLine((element) => {
     const bounds = element.getBoundingClientRect();
     return {
@@ -126,10 +126,10 @@ export function Workspace() {
     stopMovingView(event);
   }
 
-  function openSource(record: SourceRecord) {
+  function openSource(source: SourceItem) {
     setOpenedSource({
-      id: record.id,
-      openingPointInView: toViewPoint(view, record.positionInWorkspace),
+      id: source.id,
+      openingPointInView: toViewPoint(view, source.positionInWorkspace),
     });
   }
 
@@ -138,26 +138,26 @@ export function Workspace() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
     });
-    const record = createBrowserTabSourceRecord(sourceId, centerInWorkspace, sourceRecords);
-    setSourceRecords((current) => [...current, record]);
+    const source = createBrowserTabSourceItem(sourceId, centerInWorkspace, sourceItems);
+    setSourceItems((current) => [...current, source]);
     try {
-      saveTemporarySourceRecord(record);
+      saveTemporarySourceItem(source);
     } catch (error) {
       console.warn('이 원본 자리를 브라우저에 저장하지 못했어요.', error);
     }
-    openSource(record);
+    openSource(source);
   }
 
   function removeSource(sourceId: string) {
     if (isChoosingTab) return;
     try {
-      removeTemporarySourceRecord(sourceId);
+      removeTemporarySourceItem(sourceId);
     } catch (error) {
       console.warn('브라우저에서 이 원본 자리를 지우지 못했어요.', error);
       return;
     }
     stopSharing(sourceId);
-    setSourceRecords((current) => current.filter((record) => record.id !== sourceId));
+    setSourceItems((current) => current.filter((source) => source.id !== sourceId));
     setOpenedSource((current) => current?.id === sourceId ? null : current);
   }
 
@@ -195,16 +195,16 @@ export function Workspace() {
         onLostPointerCapture={cancelPointerGesture}
       >
         <div className="workspace-plane">
-          {sourceRecords.map((record) => (
+          {sourceItems.map((source) => (
             <SourceButton
-              key={record.id}
-              id={getSourceButtonId(record.id)}
-              positionInWorkspace={record.positionInWorkspace}
-              name={record.name}
-              isOpen={openedSource?.id === record.id}
-              isSharing={streams.has(record.id)}
-              onOpen={() => openSource(record)}
-              onRemove={() => removeSource(record.id)}
+              key={source.id}
+              id={getSourceButtonId(source.id)}
+              positionInWorkspace={source.positionInWorkspace}
+              name={source.name}
+              isOpen={openedSource?.id === source.id}
+              isSharing={streams.has(source.id)}
+              onOpen={() => openSource(source)}
+              onRemove={() => removeSource(source.id)}
             />
           ))}
           <LinePreview linePoints={line.linePoints} closedOutline={line.closedOutline} />
@@ -215,15 +215,15 @@ export function Workspace() {
         shareBrowserTab={shareBrowserTab}
         onBrowserTabImported={addBrowserTabSource}
       />
-      {openedSourceRecord && openedSource && (
+      {openedSourceItem && openedSource && (
         <SourceViewerAdapter
-          key={openedSourceRecord.id}
-          record={openedSourceRecord}
+          key={openedSourceItem.id}
+          source={openedSourceItem}
           openingPointInView={openedSource.openingPointInView}
-          stream={streams.get(openedSourceRecord.id)}
+          stream={streams.get(openedSourceItem.id)}
           onClose={closeSourceViewer}
           onCloseFromKeyboard={closeSourceViewerFromKeyboard}
-          onStopSharing={() => stopSharing(openedSourceRecord.id)}
+          onStopSharing={() => stopSharing(openedSourceItem.id)}
         />
       )}
     </>
