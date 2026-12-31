@@ -4,9 +4,9 @@ import { captureRegion, getRegionBounds } from '../../captureRegion';
 import type { ImageOrigin, ItemBounds, ItemImage, ItemPoint } from '../../item/imageItem';
 import { LinePreview } from '../../line/LinePreview';
 import { containsScreenPoint } from '../../line/mapLineCoordinates';
-import { useDrawLine } from '../../line/useDrawLine';
-import { findCutoutAtPoint } from '../../useCaptureItem';
-import type { CapturedCutout } from '../../useCaptureItem';
+import { useDrawLine } from '../../line/drawLine';
+import { findCutoutAtPoint } from '../../item/cutout';
+import type { CapturedCutout } from '../../item/cutout';
 import { getVideoLineGeometry } from './getVideoLineGeometry';
 import type { VideoSize } from './getVideoLineGeometry';
 
@@ -15,8 +15,8 @@ type PreviewDrag = { pointerId: number; lastX: number; lastY: number };
 
 export type VideoCutouts = {
   cutouts: readonly CapturedCutout[];
-  hasItemDrag: () => boolean;
-  captureItem: (origin: ImageOrigin, image: Promise<ItemImage>) => void;
+  hasImageDrag: () => boolean;
+  addCutout: (origin: ImageOrigin, image: Promise<ItemImage>) => void;
   pickCutout: (event: PointerEvent<HTMLElement>, cutout: CapturedCutout, bounds: ItemBounds) => void;
 };
 
@@ -49,7 +49,7 @@ export function SourceVideoPreview({ sourceId, name, stream, videoCutouts }: {
   const [isMovingView, setIsMovingView] = useState(false);
   const [videoSize, setVideoSize] = useState<VideoSize | null>(null);
   const [highlightedOutlineId, setHighlightedOutlineId] = useState<string>();
-  const { hasItemDrag } = videoCutouts;
+  const { hasImageDrag } = videoCutouts;
   const cutouts = videoCutouts.cutouts.filter(({ origin }) => origin.kind === 'source'
     && origin.frameWidth === videoSize?.width && origin.frameHeight === videoSize.height);
 
@@ -71,7 +71,7 @@ export function SourceVideoPreview({ sourceId, name, stream, videoCutouts }: {
       kind: 'source', itemId: sourceId, name, frameWidth: sourceBounds.width, frameHeight: sourceBounds.height,
       outline, bounds, capturedAt: Date.now(),
     };
-    videoCutouts.captureItem(origin, captureRegion({ source: video, sourceBounds, outline, region: bounds }));
+    videoCutouts.addCutout(origin, captureRegion({ source: video, sourceBounds, outline, region: bounds }));
   }
 
   const line = useDrawLine(getGeometry, { onClosedOutline: captureVideo });
@@ -102,7 +102,7 @@ export function SourceVideoPreview({ sourceId, name, stream, videoCutouts }: {
     const zoomAtPointer = (event: WheelEvent) => {
       if (event.deltaY === 0 || !video.videoWidth || !video.videoHeight) return;
       event.preventDefault();
-      if (previewDrag.current || hasLineGesture() || hasItemDrag()) return;
+      if (previewDrag.current || hasLineGesture() || hasImageDrag()) return;
 
       const { left, top, width, height } = preview.getBoundingClientRect();
       const pointerXFromCenter = event.clientX - left - width / 2;
@@ -135,7 +135,7 @@ export function SourceVideoPreview({ sourceId, name, stream, videoCutouts }: {
       preview.removeEventListener('wheel', zoomAtPointer);
       video.srcObject = null;
     };
-  }, [hasItemDrag, hasLineGesture, resetLine, stream]);
+  }, [hasImageDrag, hasLineGesture, resetLine, stream]);
 
   function startMovingView(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || view.scale === 1 || previewDrag.current) return;
@@ -209,7 +209,7 @@ export function SourceVideoPreview({ sourceId, name, stream, videoCutouts }: {
       onContextMenu={(event) => event.preventDefault()}
       onClickCapture={line.preventClickAfterLine}
       onPointerDown={(event) => {
-        if (previewDrag.current || hasLineGesture() || hasItemDrag()) return;
+        if (previewDrag.current || hasLineGesture() || hasImageDrag()) return;
         if (event.button === 0 && videoSize) line.startLine(event);
         if (event.button === 2) {
           const selected = findCutout(event);

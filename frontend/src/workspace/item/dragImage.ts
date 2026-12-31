@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { ImageOrigin, ItemBounds, ItemPoint } from './imageItem';
 
-type DragItemOptions = {
+type DragImageOptions = {
   id: string;
   movingItem: boolean;
   image: Blob;
@@ -11,7 +11,7 @@ type DragItemOptions = {
   placeAt: (boundsOnScreen: ItemBounds, pointerOnScreen: ItemPoint) => void;
 };
 
-type ItemDrag = DragItemOptions & {
+type ImageDrag = DragImageOptions & {
   pointerId: number;
   captureTarget: HTMLElement;
   startOnScreen: ItemPoint;
@@ -19,7 +19,7 @@ type ItemDrag = DragItemOptions & {
   moved: boolean;
 };
 
-function getDraggedBounds(drag: ItemDrag, position: ItemPoint): ItemBounds {
+function getDraggedBounds(drag: ImageDrag, position: ItemPoint): ItemBounds {
   return {
     ...drag.boundsOnScreen,
     x: position.x - drag.anchor.x,
@@ -27,10 +27,10 @@ function getDraggedBounds(drag: ItemDrag, position: ItemPoint): ItemBounds {
   };
 }
 
-export function useDragItem() {
-  const active = useRef<ItemDrag | null>(null);
-  const [preview, setPreview] = useState<(DragItemOptions & { anchor: ItemPoint }) | null>(null);
-  const hasItemDrag = useCallback(() => active.current !== null, []);
+export function useDragImage() {
+  const active = useRef<ImageDrag | null>(null);
+  const [preview, setPreview] = useState<(DragImageOptions & { anchor: ItemPoint }) | null>(null);
+  const hasImageDrag = useCallback(() => active.current !== null, []);
 
   const cancelDrag = useCallback(() => {
     const drag = active.current;
@@ -68,7 +68,7 @@ export function useDragItem() {
     }
 
     function cancelWithKeyboard(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || !hasItemDrag()) return;
+      if (event.key !== 'Escape' || !hasImageDrag()) return;
       event.preventDefault();
       cancelDrag();
     }
@@ -88,9 +88,9 @@ export function useDragItem() {
       window.removeEventListener('blur', cancelDrag);
       cancelDrag();
     };
-  }, [cancelDrag, hasItemDrag]);
+  }, [cancelDrag, hasImageDrag]);
 
-  function startDrag(event: ReactPointerEvent<HTMLElement>, options: DragItemOptions) {
+  function startDrag(event: ReactPointerEvent<HTMLElement>, options: DragImageOptions) {
     if (active.current || event.button !== 2) return;
     const startOnScreen = { x: event.clientX, y: event.clientY };
     event.preventDefault();
@@ -105,5 +105,5 @@ export function useDragItem() {
     };
   }
 
-  return { hasItemDrag, preview, startDrag };
+  return { hasImageDrag, preview, startDrag };
 }

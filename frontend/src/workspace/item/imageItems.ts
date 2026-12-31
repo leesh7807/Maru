@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadImageItems, removeImageItem, saveNewImageItem, updateImageItem } from '../persistence/imageItemStorage';
 import type { ImageItemWithAsset, ItemBounds } from './imageItem';
-import { placeImageItem } from './placeItem';
-import type { ImagePlacement } from './placeItem';
+import { createImageItem } from './createImageItem';
+import type { NewImageItem } from './createImageItem';
 
 export function useImageItems(onNotice: (message: string) => void) {
   const [imageItems, setImageItems] = useState<ImageItemWithAsset[]>([]);
@@ -36,14 +36,14 @@ export function useImageItems(onNotice: (message: string) => void) {
     return savingItems.current.has(id);
   }
 
-  async function addImageItem(placement: ImagePlacement): Promise<boolean> {
+  async function addImageItem(placement: NewImageItem): Promise<boolean> {
     const { id, image } = placement;
     if (isSavingImage(id)) return false;
     if (!imagesLoaded) {
       onNotice('조각 저장 공간을 열지 못했어요.');
       return false;
     }
-    const item = placeImageItem(placement, ++order.current);
+    const item = createImageItem(placement, ++order.current);
     savingItems.current.add(id);
     try {
       await saveNewImageItem(item, image.blob);

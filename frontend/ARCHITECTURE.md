@@ -20,7 +20,7 @@
 - `workspace/line/`은 작업면과 원본이 함께 쓰는 선 입력, 보정, 고리 판정과 표시를 둔다. `Workspace`와 `SourceVideoPreview`는 그릴 수 있는 화면 영역과 화면 좌표를 각 화면의 내용 좌표로 바꾸는 함수를 `useDrawLine`에 넘긴다. 공유 영상에서는 여백을 뺀 영상의 보이는 영역을 기준으로 삼는다.
 - 고리는 획을 시작할 때 정한 영역의 짧은 변을 단위로 판정한다. 가로와 세로에 같은 단위를 쓰므로 화면 비율이 달라져도 획의 모양이 달라지지 않는다. 클릭과 그리기를 구분하는 이동 거리는 두 화면에서 같은 화면 픽셀 기준을 쓴다.
 - `LinePreview`는 그리는 동안의 선과 닫힌 윤곽 목록을 표시한다. 영상에서는 선과 영상에 같은 확대·이동을 적용한다. 닫힌 윤곽을 받은 작업면과 영상 미리보기는 `captureRegion.ts`로 화면을 잘라 투명 PNG를 만든다. `captureWorkspace.ts`는 작업면 배경과 선택 범위에 닿는 객체를 화면과 같은 모양으로 합성한다.
-- `useCaptureItem.ts`는 내려놓기 전의 범위와 미리보기를 보관한다. `item/useDragItem.ts`는 조각과 기존 이미지 객체가 포인터를 따라가는 상태를 관리한다. `Workspace`는 작업면에 놓인 위치를 작업 공간 좌표로 변환해 `item/placeItem.ts`로 이미지 Item을 만들거나 기존 Item의 위치를 갱신한다.
+- `Workspace`는 내려놓기 전의 조각과 미리보기를 보관하고, `item/cutout.ts`의 `findCutoutAtPoint`로 집을 조각을 고른다. `item/dragImage.ts`는 조각과 기존 이미지 Item이 포인터를 따라가는 동안의 입력과 표시를 연결한다. `Workspace`가 작업면에 놓인 위치를 작업 공간 좌표로 변환하면, `item/imageItems.ts`는 `createImageItem.ts`로 새 Item을 만들거나 기존 Item의 위치를 갱신하고 저장한다.
 
 ## 작업 공간 데이터와 저장
 
@@ -49,7 +49,7 @@
 | 폴더 | 다루는 제품 개념을 명사형으로 쓰고, 여러 단어는 하이픈으로 잇는다. | `workspace/`, `line/`, `source-window/` |
 | React 컴포넌트 파일 | 화면에 표시하는 대상의 이름을 명사형 PascalCase로 쓴다. JSX를 쓰는 파일은 `.tsx`를 사용한다. | `LinePreview.tsx` |
 | 일반 TypeScript 파일 | 행동을 구현하는 파일은 동사와 대상을 camelCase로 쓴다. 도메인 전체에 가하는 행동은 해당 도메인 폴더에 직접 둔다. 데이터만 정의하는 파일은 그 데이터의 이름을 쓴다. | `workspace/navigateWorkspace.ts`, `line/smoothLine.ts` |
-| React 훅 파일 | 대표 훅 이름을 따라 `use`로 시작한다. JSX 사용 여부에 따라 `.ts` 또는 `.tsx`를 쓴다. | `useDrawLine.ts` |
+| React 훅이 있는 파일 | 파일 이름은 다루는 데이터나 행동을 드러낸다. 훅 함수 이름은 `use`로 시작한다. | `line/drawLine.ts`, `item/dragImage.ts`, `item/imageItems.ts` |
 
 새 폴더는 독립된 책임이 생길 때 만든다.
 

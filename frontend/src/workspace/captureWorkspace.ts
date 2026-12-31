@@ -1,4 +1,5 @@
-import { captureRegion, containsPoint, getRegionBounds } from './captureRegion';
+import { captureRegion, getRegionBounds } from './captureRegion';
+import { containsOutlinePoint } from './item/cutout';
 import type { ItemBounds, ItemPoint } from './item/imageItem';
 import { toViewPoint, toWorkspacePoint } from './navigateWorkspace';
 import type { WorkspaceView } from './navigateWorkspace';
@@ -33,7 +34,7 @@ export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, ou
   }));
   const itemIds = [...nearbyItems].filter((element) => {
     const rect = element.getBoundingClientRect();
-    return containsPoint(outlineOnScreen, { x: rect.left, y: rect.top }) || outlineOnScreen.some((point, index) => (
+    return containsOutlinePoint(outlineOnScreen, { x: rect.left, y: rect.top }) || outlineOnScreen.some((point, index) => (
       (point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom)
       || crossesRect(point, outlineOnScreen[(index + 1) % outlineOnScreen.length], rect)
     ));

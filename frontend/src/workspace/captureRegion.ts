@@ -25,18 +25,6 @@ export function getRegionPath(outline: readonly ItemPoint[]) {
   return path;
 }
 
-export function containsPoint(outline: readonly ItemPoint[], point: ItemPoint) {
-  let inside = false;
-  for (let index = 0, previous = outline.length - 1; index < outline.length; previous = index++) {
-    const a = outline[index];
-    const b = outline[previous];
-    if ((a.y > point.y) !== (b.y > point.y) && point.x < a.x + (b.x - a.x) * (point.y - a.y) / (b.y - a.y)) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 export async function captureRegion({
   source,
   sourceBounds,

@@ -1,13 +1,13 @@
 import type { ImageItem, ImageOrigin, ItemBounds, ItemImage } from './imageItem';
 
-export type ImagePlacement = {
+export type NewImageItem = {
   id: string;
   origin: ImageOrigin;
   image: ItemImage;
   placement: ItemBounds;
 };
 
-export function placeImageItem({ id, origin, image, placement }: ImagePlacement, order: number): ImageItem {
+export function createImageItem({ id, origin, image, placement }: NewImageItem, order: number): ImageItem {
   return {
     id,
     kind: 'image',
