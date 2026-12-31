@@ -16,7 +16,7 @@
       --source-live: #b7323b;
       --stroke-width: 1.7px;
       --connection-opacity: 0.66;
-      --excerpt-size: 20px;
+      --text-item-size: 20px;
       --interface-size: 14px;
       --metadata-size: 13px;
       font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
@@ -53,7 +53,7 @@
     .workspace-swatch { border: 1px solid var(--boundary); }
     code { color: var(--text-secondary); font: 12px / 1.4 ui-monospace, Consolas, monospace; }
     .font-reference { margin-bottom: 5px; }
-    .excerpt { font-size: var(--excerpt-size); font-weight: 440; line-height: 1.6; }
+    .text-item { font-size: var(--text-item-size); font-weight: 440; line-height: 1.6; }
     .interface { font-size: var(--interface-size); font-weight: 510; line-height: 1.5; }
     .metadata { font-size: var(--metadata-size); line-height: 1.5; color: var(--text-secondary); }
     .line-sample { display: block; width: 94px; height: 26px; }
@@ -151,7 +151,7 @@
       <dl>
         <div class="sample-row">
           <dt>문장 조각 · 20px</dt>
-          <dd class="excerpt">가는 잎맥이 줄기에서 가장자리로 퍼진다.</dd>
+          <dd class="text-item">가는 잎맥이 줄기에서 가장자리로 퍼진다.</dd>
         </div>
         <div class="sample-row">
           <dt>조작 안내 · 14px</dt>
@@ -172,7 +172,7 @@
           <dd><canvas class="line-sample" data-line="freehand" aria-label="둥근 끝과 손으로 그린 굴곡"></canvas></dd>
         </div>
         <div class="sample-row">
-          <dt>발췌 범위</dt>
+          <dt>둘러싼 범위</dt>
           <dd><canvas class="line-sample" data-line="selection" aria-label="둘러싼 범위를 나타내는 가는 점선"></canvas></dd>
         </div>
         <div class="sample-row">
