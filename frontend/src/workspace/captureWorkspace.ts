@@ -1,5 +1,4 @@
-import { getOutlineBounds } from '../image';
-import type { ImagePoint } from '../image';
+import type { ImageBounds, ImagePoint } from '../image';
 import type { WorkspaceView } from './model/view';
 import { toViewPoint, toWorkspacePoint } from './navigateWorkspace';
 import { containsOutlinePoint } from './selection';
@@ -18,13 +17,24 @@ function crossesRect(a: ImagePoint, b: ImagePoint, rect: DOMRect) {
   }));
 }
 
-export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, outline: readonly ImagePoint[]) {
+export function captureWorkspace(
+  workspace: HTMLElement,
+  view: WorkspaceView,
+  outline: readonly ImagePoint[],
+  selectionBounds: ImageBounds,
+) {
   const bounds = workspace.getBoundingClientRect();
   const outlineOnScreen = outline.map((point) => {
     const mapped = toViewPoint(view, point);
     return { x: mapped.x + bounds.left, y: mapped.y + bounds.top };
   });
-  const areaOnScreen = getOutlineBounds(outlineOnScreen);
+  const selectionInView = toViewPoint(view, selectionBounds);
+  const areaOnScreen = {
+    x: selectionInView.x + bounds.left,
+    y: selectionInView.y + bounds.top,
+    width: selectionBounds.width * view.scale,
+    height: selectionBounds.height * view.scale,
+  };
   const items = Array.from(workspace.querySelectorAll<HTMLElement>('[data-workspace-item]'));
   const nearbyItems = new Set(items.filter((element) => {
     if (getComputedStyle(element).visibility === 'hidden') return false;
@@ -57,7 +67,7 @@ export function captureWorkspace(workspace: HTMLElement, view: WorkspaceView, ou
       width: bounds.width / view.scale,
       height: bounds.height / view.scale,
     },
-    scale: view.scale,
+    pixelsPerUnit: view.scale,
     itemIds,
   };
 }

@@ -2,15 +2,15 @@ import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { ItemBounds, ImageSourceOrigin, ItemPoint, SourceItem } from '../../item';
 import { getVideoGeometry, SourceVideoPreview, SourceWindow, useBrowserTabSharing } from '../../source';
-import type { ImageSelection } from '../model/selection';
+import type { CapturedSelection, ImageSelection } from '../model/selection';
 import { findSelectionAtPoint } from '../selection';
 import { useDrawingAdapter } from './drawingAdapter';
-import type { DrawingImage } from './drawingAdapter';
+import { captureSelection } from './imageAdapter';
 
 type SourceDrawing = {
   selections: readonly ImageSelection[];
   hasImageDrag: () => boolean;
-  addSelection: (result: DrawingImage<ImageSourceOrigin>) => void;
+  addSelection: (result: CapturedSelection<ImageSourceOrigin>) => void;
   pickSelection: (event: PointerEvent<HTMLElement>, selection: ImageSelection, bounds: ItemBounds) => void;
   discardSelections: () => void;
 };
@@ -91,19 +91,7 @@ function VideoWithDrawing({ sourceId, name, stream, drawing }: {
     });
   }
 
-  const videoDrawing = useDrawingAdapter<ImageSourceOrigin>({
-    getGeometry,
-    readPixels() {
-      const video = videoRef.current;
-      if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
-      return {
-        source: video,
-        sourceBounds: { x: 0, y: 0, width: video.videoWidth, height: video.videoHeight },
-        origin: { kind: 'source', itemId: sourceId, name, frameWidth: video.videoWidth, frameHeight: video.videoHeight },
-      };
-    },
-    onImage: drawing.addSelection,
-  });
+  const videoDrawing = useDrawingAdapter(getGeometry);
   const { isActive } = videoDrawing;
   const isBusy = useCallback(() => isActive() || hasImageDrag(), [isActive, hasImageDrag]);
 
@@ -151,7 +139,17 @@ function VideoWithDrawing({ sourceId, name, stream, drawing }: {
           videoDrawing.extend(event);
           if (event.buttons === 0) setHighlightedSelectionId(findSelection(event)?.selection.id);
         },
-        finish: videoDrawing.finish,
+        finish(event) {
+          const result = videoDrawing.finish(event);
+          const video = videoRef.current;
+          if (!result?.outline || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+          const { videoWidth: width, videoHeight: height } = video;
+          drawing.addSelection(captureSelection<ImageSourceOrigin>(result.outline, () => ({
+            source: video,
+            sourceBounds: { x: 0, y: 0, width, height },
+            origin: { kind: 'source', itemId: sourceId, name, frameWidth: width, frameHeight: height },
+          })));
+        },
         cancel: videoDrawing.cancel,
         leave: () => setHighlightedSelectionId(undefined),
         preventClick: videoDrawing.preventClickAfterLine,

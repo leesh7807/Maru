@@ -1,4 +1,4 @@
-import type { ClippedImage } from '../../image';
+import type { ClippedImage, ImageBounds, ImagePoint } from '../../image';
 import type { ImageOrigin } from '../../item';
 
 export type ImageSelection = {
@@ -6,4 +6,12 @@ export type ImageSelection = {
   origin: ImageOrigin;
   image: ClippedImage | null;
   isPlacing: boolean;
+};
+
+export type CapturedSelection<Origin> = {
+  origin: Origin;
+  outline: readonly ImagePoint[];
+  bounds: ImageBounds;
+  capturedAt: number;
+  image: Promise<ClippedImage>;
 };

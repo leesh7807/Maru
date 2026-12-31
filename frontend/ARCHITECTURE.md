@@ -19,8 +19,8 @@
 
 - `drawing/model/line.ts`는 선과 종료 결과를 정의한다. `drawingTool.ts`는 시작·연장·종료·취소를 제공하고, 종료할 때 그린 선과 닫힌 윤곽을 돌려준다. 선 보정과 고리 판정은 `drawing/` 안에서 처리한다.
 - 고리는 획을 시작할 때 정한 영역의 짧은 변을 단위로 판정한다. 가로와 세로에 같은 단위를 쓰므로 화면 비율이 달라져도 획의 모양이 달라지지 않는다. 클릭과 그리기를 구분하는 이동 거리는 두 화면에서 같은 화면 픽셀 기준을 쓴다.
-- 작업면과 원본 창은 `drawingAdapter.tsx`에 각자의 그리기 영역, 좌표 변환, 픽셀을 읽는 함수를 넘긴다. 어댑터는 도구의 입력 동작과 `DrawingOverlay`를 제공한다. 영상에서는 오버레이와 프레임에 같은 확대·이동을 적용한다.
-- 고리가 닫히면 `drawingAdapter`가 해당 화면을 읽고 `image/clipImage.ts`로 윤곽 안을 투명 PNG로 잘라 `Workspace`에 넘긴다. 작업면의 픽셀은 `captureWorkspace.ts`가 DOM에서 얻고, 원본 영상은 현재 프레임을 사용한다. `image/model/`에는 이 처리에서 쓰는 이미지와 영역 데이터 타입을 둔다.
+- 작업면과 원본 창은 `drawingAdapter.tsx`에 각자의 그리기 영역과 좌표 변환을 넘긴다. 어댑터는 도구의 입력 동작과 `DrawingOverlay`를 제공하고, 종료 결과로 그린 선과 윤곽을 돌려준다. 영상에서는 오버레이와 프레임에 같은 확대·이동을 적용한다.
+- 고리가 닫히면 `Workspace`와 `sourceAdapter`가 `imageAdapter.ts`를 호출한다. 작업면은 `captureWorkspace.ts`를 통해 DOM의 픽셀을 제공하고, 원본 영상은 현재 프레임을 제공한다. `imageAdapter`는 이 입력을 `image/model/image.ts`의 `ClipImageRequest`로 맞춰 `clipImage`에 넘긴다. `image/`는 같은 좌표계의 원본 범위와 윤곽, 자를 범위를 받아 그 안을 투명 PNG로 만든다.
 - `Workspace`는 `workspace/model/selection.ts`의 선택 데이터를 내려놓기 전까지 보관한다. 작업면에 놓는 순간 위치와 출처를 `itemAdapter`에 넘겨 이미지 Item을 만든다. 이미 놓인 이미지를 다시 끌면 같은 Item의 배치를 갱신한다.
 
 ## 작업 공간 데이터와 저장
@@ -51,7 +51,7 @@
 | React 컴포넌트 파일 | 화면에 표시하는 대상의 이름을 명사형 PascalCase로 쓴다. JSX를 쓰는 파일은 `.tsx`를 사용한다. | `DrawingOverlay.tsx` |
 | 일반 TypeScript 파일 | 행동을 구현하는 파일은 동사와 대상을 camelCase로 쓴다. 도메인 전체에 가하는 행동은 해당 도메인 폴더에 직접 둔다. 모델 파일에는 데이터의 이름을 쓴다. | `workspace/navigateWorkspace.ts`, `image/clipImage.ts`, `drawing/model/line.ts` |
 | React 훅이 있는 파일 | 파일 이름은 다루는 데이터나 행동을 드러낸다. 훅 함수 이름은 `use`로 시작한다. | `drawing/drawingTool.ts`, `item/dragImage.ts` |
-| 작업 공간 어댑터 파일 | 연결하는 대상의 이름 뒤에 `Adapter`를 붙인다. | `drawingAdapter.tsx`, `itemAdapter.ts`, `sourceAdapter.tsx` |
+| 작업 공간 어댑터 파일 | 연결하는 대상의 이름 뒤에 `Adapter`를 붙인다. | `drawingAdapter.tsx`, `imageAdapter.ts`, `itemAdapter.ts`, `sourceAdapter.tsx` |
 
 새 폴더는 독립된 책임이 생길 때 만든다.
 

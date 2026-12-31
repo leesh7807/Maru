@@ -1,4 +1,4 @@
-import type { ClippedImage, ImageBounds, ImagePoint } from './model/image';
+import type { ClipImageRequest, ClippedImage, ImageBounds, ImagePoint } from './model/image';
 
 const maximumCapturePixels = 4096 ** 2;
 
@@ -29,24 +29,18 @@ export async function clipImage({
   source,
   sourceBounds,
   outline,
-  region,
-  scale = 1,
-}: {
-  source: CanvasImageSource;
-  sourceBounds: ImageBounds;
-  outline: readonly ImagePoint[];
-  region: ImageBounds;
-  scale?: number;
-}): Promise<ClippedImage> {
+  clipBounds,
+  pixelsPerUnit = 1,
+}: ClipImageRequest): Promise<ClippedImage> {
   const image = document.createElement('canvas');
-  const outputScale = Math.min(scale, Math.sqrt(maximumCapturePixels / (region.width * region.height)));
-  image.width = Math.max(1, Math.ceil(region.width * outputScale));
-  image.height = Math.max(1, Math.ceil(region.height * outputScale));
+  const outputScale = Math.min(pixelsPerUnit, Math.sqrt(maximumCapturePixels / (clipBounds.width * clipBounds.height)));
+  image.width = Math.max(1, Math.ceil(clipBounds.width * outputScale));
+  image.height = Math.max(1, Math.ceil(clipBounds.height * outputScale));
   const context = image.getContext('2d');
   if (!context) throw new Error('조각을 그릴 수 없어요.');
 
-  context.scale(image.width / region.width, image.height / region.height);
-  context.translate(-region.x, -region.y);
+  context.scale(image.width / clipBounds.width, image.height / clipBounds.height);
+  context.translate(-clipBounds.x, -clipBounds.y);
   context.clip(getRegionPath(outline));
   context.drawImage(source, sourceBounds.x, sourceBounds.y, sourceBounds.width, sourceBounds.height);
 

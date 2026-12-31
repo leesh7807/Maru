@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import type { ImageItemWithAsset, ImageSourceOrigin, ItemBounds, ItemPoint, SourceItem } from '../item';
 import { useDrawingAdapter } from './adapters/drawingAdapter';
-import type { DrawingImage } from './adapters/drawingAdapter';
+import { captureSelection } from './adapters/imageAdapter';
 import { ImageItemView, useItemAdapter } from './adapters/itemAdapter';
 import { getSourceButtonId, useSourceAdapter } from './adapters/sourceAdapter';
 import { captureWorkspace } from './captureWorkspace';
-import type { ImageSelection } from './model/selection';
+import type { CapturedSelection, ImageSelection } from './model/selection';
 import { initialWorkspaceView, moveViewBy, toViewPoint, toWorkspacePoint, zoomViewAtPoint } from './navigateWorkspace';
 import { findSelectionAtPoint } from './selection';
 import { SourceImportMenu } from './source-ui/SourceImportMenu';
@@ -33,26 +33,12 @@ export function Workspace() {
   const workspaceSelections = selections.filter(({ origin }) => origin.kind === 'workspace');
   const { isSavingImage, addImageItem, moveImageItem, deleteImageItem } = items.images;
   const { hasImageDrag, preview, startDrag } = items.drag;
-  const drawing = useDrawingAdapter<ImageSourceOrigin>({
-    getGeometry(element) {
-      const bounds = element.getBoundingClientRect();
-      return {
-        bounds,
-        toContentPoint: ({ x, y }) => toWorkspacePoint(view, { x: x - bounds.left, y: y - bounds.top }),
-      };
-    },
-    readPixels(outline) {
-      const workspace = workspaceRef.current;
-      if (!workspace) return null;
-      const { itemIds, ...pixels } = captureWorkspace(workspace, view, outline);
-      snapshotsInProgress.current++;
-      return { ...pixels, origin: { kind: 'workspace', itemIds } };
-    },
-    onImage(result) {
-      addSelection({ ...result, image: result.image.finally(() => {
-        snapshotsInProgress.current--;
-      }) });
-    },
+  const drawing = useDrawingAdapter((element) => {
+    const bounds = element.getBoundingClientRect();
+    return {
+      bounds,
+      toContentPoint: ({ x, y }) => toWorkspacePoint(view, { x: x - bounds.left, y: y - bounds.top }),
+    };
   });
   const { isActive: isDrawing } = drawing;
 
@@ -127,7 +113,20 @@ export function Workspace() {
     stopMovingView(event);
   }
 
-  function addSelection({ origin, outline, bounds, capturedAt, image }: DrawingImage<ImageSourceOrigin>) {
+  function captureWorkspaceSelection(outline: readonly ItemPoint[]) {
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    const result = captureSelection<ImageSourceOrigin>(outline, (bounds) => {
+      const { itemIds, ...pixels } = captureWorkspace(workspace, view, outline, bounds);
+      return { ...pixels, origin: { kind: 'workspace', itemIds } };
+    });
+    snapshotsInProgress.current++;
+    addSelection({ ...result, image: result.image.finally(() => {
+      snapshotsInProgress.current--;
+    }) });
+  }
+
+  function addSelection({ origin, outline, bounds, capturedAt, image }: CapturedSelection<ImageSourceOrigin>) {
     const imageOrigin = { ...origin, outline, bounds, capturedAt };
     const id = crypto.randomUUID();
     setSelections((current) => [...current, { id, origin: imageOrigin, image: null, isPlacing: false }]);
@@ -258,7 +257,8 @@ export function Workspace() {
           if (event.buttons === 0) setHighlightedOutlineId(findWorkspaceSelection(event)?.id);
         }}
         onPointerUp={(event) => {
-          drawing.finish(event);
+          const result = drawing.finish(event);
+          if (result?.outline) captureWorkspaceSelection(result.outline);
           moveViewToPointer(event);
           stopMovingView(event);
         }}
