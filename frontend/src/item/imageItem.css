@@ -1,7 +1,8 @@
 .image-item {
+  --image-item-shadow: 0.5px 1px 2px rgb(48 38 28 / 13%);
   position: absolute;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgb(48 38 28 / 13%));
+  filter: drop-shadow(var(--image-item-shadow));
 }
 
 .image-item img {
@@ -16,7 +17,7 @@
 
 .image-item:focus-visible {
   outline: none;
-  filter: drop-shadow(0 0 1px #655b53) drop-shadow(0 1px 2px rgb(48 38 28 / 13%));
+  filter: drop-shadow(0 0 1px #655b53) drop-shadow(var(--image-item-shadow));
 }
 
 @media (forced-colors: active) {
@@ -24,9 +25,9 @@
 }
 
 .image-item-drag {
+  --image-item-shadow: 2px 4px 5px rgb(48 38 28 / 20%);
   position: fixed;
   z-index: 5;
   pointer-events: none;
   transform: scale(1.02);
-  filter: drop-shadow(0 4px 5px rgb(48 38 28 / 20%));
 }
