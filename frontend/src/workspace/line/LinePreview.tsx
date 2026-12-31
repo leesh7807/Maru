@@ -5,7 +5,8 @@ import './linePreview.css';
 
 type LinePreviewProps = {
   linePoints: readonly LinePoint[];
-  closedOutline: readonly LinePoint[] | null;
+  outlines: readonly { id: string; points: readonly LinePoint[]; pending: boolean }[];
+  highlightedOutlineId?: string;
   contentSize?: { width: number; height: number };
   style?: CSSProperties;
 };
@@ -26,10 +27,10 @@ function getLinePath(points: readonly LinePoint[]) {
   return `${linePath} L ${last.x} ${last.y}`;
 }
 
-export function LinePreview({ linePoints, closedOutline, contentSize, style }: LinePreviewProps) {
+export function LinePreview({ linePoints, outlines, highlightedOutlineId, contentSize, style }: LinePreviewProps) {
   const clipId = useId();
   const linePath = linePoints.length >= 2 ? getLinePath(linePoints) : null;
-  if (!linePath && !closedOutline) return null;
+  if (!linePath && outlines.length === 0) return null;
   const size = contentSize ? '100%' : 1;
 
   return (
@@ -57,14 +58,18 @@ export function LinePreview({ linePoints, closedOutline, contentSize, style }: L
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {closedOutline && (
+        {outlines.map(({ id, points, pending }) => (
           <path
-            d={`M ${closedOutline.map(({ x, y }) => `${x} ${y}`).join(' L ')} Z`}
-            strokeWidth="1"
+            key={id}
+            data-pending={pending || undefined}
+            d={`M ${points.map(({ x, y }) => `${x} ${y}`).join(' L ')} Z`}
+            strokeWidth={id === highlightedOutlineId ? 1.5 : 1}
+            fill={id === highlightedOutlineId ? '#655b5312' : 'none'}
+            opacity={pending ? 0.55 : undefined}
             strokeDasharray="3 3"
             vectorEffect="non-scaling-stroke"
           />
-        )}
+        ))}
         {linePath && <path d={linePath} strokeWidth="1.7" vectorEffect="non-scaling-stroke" />}
       </g>
     </svg>

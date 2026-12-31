@@ -34,11 +34,13 @@ function recordPointerPoint(line: ActiveLine, point: LinePoint) {
   if (last.x !== point.x || last.y !== point.y) line.pointsOnScreen.push(point);
 }
 
-export function useDrawLine(getLineGeometry: GetLineGeometry, lineSmoothing?: LineSmoothingOptions) {
+export function useDrawLine(getLineGeometry: GetLineGeometry, {
+  lineSmoothing,
+  onClosedOutline,
+}: { lineSmoothing?: LineSmoothingOptions; onClosedOutline?: (outline: readonly LinePoint[]) => void } = {}) {
   const gestureRef = useRef<LineGesture | null>(null);
   const suppressPointerClick = useRef(false);
   const [linePoints, setLinePoints] = useState<LinePoint[]>([]);
-  const [closedOutline, setClosedOutline] = useState<LinePoint[] | null>(null);
   const hasLineGesture = useCallback(() => gestureRef.current !== null, []);
 
   const stopGesture = useCallback(() => {
@@ -57,7 +59,6 @@ export function useDrawLine(getLineGeometry: GetLineGeometry, lineSmoothing?: Li
   const resetLine = useCallback(() => {
     stopGesture();
     setLinePoints([]);
-    setClosedOutline(null);
   }, [stopGesture]);
 
   function startLine(event: PointerEvent<HTMLElement>) {
@@ -160,7 +161,7 @@ export function useDrawLine(getLineGeometry: GetLineGeometry, lineSmoothing?: Li
       const outline = findClosedLineOutline(line.pointsOnScreen.map((point) => toNormalizedLinePoint(bounds, point)));
       const outlineOnScreen = outline?.map((point) => toScreenPoint(bounds, point));
       if (outlineOnScreen?.every((point) => containsScreenPoint(bounds, point))) {
-        setClosedOutline(outlineOnScreen.map(toContentPoint));
+        onClosedOutline?.(outlineOnScreen.map(toContentPoint));
       }
     }
 
@@ -176,7 +177,6 @@ export function useDrawLine(getLineGeometry: GetLineGeometry, lineSmoothing?: Li
 
   return {
     linePoints,
-    closedOutline,
     hasLineGesture,
     startLine,
     extendLine,

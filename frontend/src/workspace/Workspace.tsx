@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import { useBrowserTabSharing } from '../source/browser-tab/useBrowserTabSharing';
+import { getRegionBounds } from './captureRegion';
+import { captureWorkspace } from './captureWorkspace';
 import { createBrowserTabSourceItem } from './item/createBrowserTabSourceItem';
+import { ImageItemView } from './item/ImageItemView';
+import type { ImageItemWithAsset, ItemBounds, ItemPoint } from './item/imageItem';
 import type { SourceItem } from './item/sourceItem';
+import { useDragItem } from './item/useDragItem';
+import { useImageItems } from './item/useImageItems';
 import { LinePreview } from './line/LinePreview';
 import { useDrawLine } from './line/useDrawLine';
 import { initialWorkspaceView, moveViewBy, toViewPoint, toWorkspacePoint, zoomViewAtPoint } from './navigateWorkspace';
@@ -14,6 +20,8 @@ import {
 import { SourceImportMenu } from './source-ui/SourceImportMenu';
 import { SourceButton } from './source-ui/SourceButton';
 import { SourceViewerAdapter } from './source-ui/source-window/SourceViewerAdapter';
+import { findCutoutAtPoint, useCaptureItem } from './useCaptureItem';
+import type { CapturedCutout } from './useCaptureItem';
 import './workspace.css';
 
 type OpenedSource = {
@@ -33,19 +41,26 @@ function getSourceButtonId(sourceId: string) {
 export function Workspace() {
   const workspaceRef = useRef<HTMLElement>(null);
   const viewDrag = useRef<ViewDrag | null>(null);
+  const snapshotsInProgress = useRef(0);
   const [view, setView] = useState(initialWorkspaceView);
   const [isMovingView, setIsMovingView] = useState(false);
   const [sourceItems, setSourceItems] = useState(loadTemporarySourceItems);
+  const [notice, setNotice] = useState('');
+  const { imageItems, isSavingImage, addImageItem, moveImageItem, deleteImageItem } = useImageItems(setNotice);
+  const [highlightedOutlineId, setHighlightedOutlineId] = useState<string>();
   const [openedSource, setOpenedSource] = useState<OpenedSource | null>(null);
   const { streams, isChoosingTab, shareBrowserTab, stopSharing } = useBrowserTabSharing();
   const openedSourceItem = sourceItems.find((source) => source.id === openedSource?.id);
+  const { cutouts, captureItem, markCutoutPlacing, discardCutout, discardSourceCutouts } = useCaptureItem(setNotice);
+  const workspaceCutouts = cutouts.filter(({ origin }) => origin.kind === 'workspace');
+  const { hasItemDrag, preview, startDrag } = useDragItem();
   const line = useDrawLine((element) => {
     const bounds = element.getBoundingClientRect();
     return {
       bounds,
       toContentPoint: ({ x, y }) => toWorkspacePoint(view, { x: x - bounds.left, y: y - bounds.top }),
     };
-  });
+  }, { onClosedOutline: captureFromWorkspace });
   const { hasLineGesture } = line;
   const closeSourceViewer = useCallback(() => setOpenedSource(null), []);
   const closeSourceViewerFromKeyboard = useCallback(() => {
@@ -62,7 +77,7 @@ export function Workspace() {
     const zoomFromWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
-      if (viewDrag.current || hasLineGesture()) return;
+      if (viewDrag.current || hasLineGesture() || hasItemDrag() || snapshotsInProgress.current > 0) return;
 
       const { left, top, height } = workspace.getBoundingClientRect();
       const pointerInView = { x: event.clientX - left, y: event.clientY - top };
@@ -76,7 +91,7 @@ export function Workspace() {
 
     workspace.addEventListener('wheel', zoomFromWheel, { passive: false });
     return () => workspace.removeEventListener('wheel', zoomFromWheel);
-  }, [hasLineGesture]);
+  }, [hasItemDrag, hasLineGesture]);
 
   function startMovingView(event: PointerEvent<HTMLElement>) {
     if (event.button !== 2 || viewDrag.current || event.target !== event.currentTarget) return;
@@ -126,6 +141,71 @@ export function Workspace() {
     stopMovingView(event);
   }
 
+  function captureFromWorkspace(outline: readonly ItemPoint[]) {
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    const bounds = getRegionBounds(outline);
+    const { image, itemIds } = captureWorkspace(workspace, view, outline, bounds);
+    snapshotsInProgress.current++;
+    captureItem({ kind: 'workspace', itemIds, outline, bounds, capturedAt: Date.now() }, image.finally(() => {
+      snapshotsInProgress.current--;
+    }));
+  }
+
+  function getBoundsOnScreen(bounds: ItemBounds, workspace: HTMLElement) {
+    const rect = workspace.getBoundingClientRect();
+    const position = toViewPoint(view, bounds);
+    return {
+      x: position.x + rect.left, y: position.y + rect.top,
+      width: bounds.width * view.scale, height: bounds.height * view.scale,
+    };
+  }
+
+  function findWorkspaceCutout(event: PointerEvent<HTMLElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return findCutoutAtPoint(workspaceCutouts, toWorkspacePoint(view, { x: event.clientX - rect.left, y: event.clientY - rect.top }));
+  }
+
+  function getPlacement(bounds: ItemBounds, pointer: ItemPoint) {
+    const workspace = workspaceRef.current;
+    if (!workspace?.contains(document.elementFromPoint(pointer.x, pointer.y))) return;
+    const rect = workspace.getBoundingClientRect();
+    return {
+      ...toWorkspacePoint(view, { x: bounds.x - rect.left, y: bounds.y - rect.top }),
+      width: bounds.width / view.scale, height: bounds.height / view.scale,
+    };
+  }
+
+  function pickCutout(event: PointerEvent<HTMLElement>, cutout: CapturedCutout, boundsOnScreen: ItemBounds) {
+    const { image, id, origin } = cutout;
+    if (!image || cutout.isPlacing || isSavingImage(id)) return;
+    startDrag(event, {
+      id, image: image.blob, origin, boundsOnScreen, movingItem: false,
+      placeAt(bounds, pointer) {
+        const placement = getPlacement(bounds, pointer);
+        if (!placement) return;
+        markCutoutPlacing(id, true);
+        void addImageItem({ id, origin, image, placement }).then((placed) => {
+          if (placed) discardCutout(id);
+          else markCutoutPlacing(id, false);
+        });
+      },
+    });
+  }
+
+  function pickImageItem(event: PointerEvent<HTMLElement>, entry: ImageItemWithAsset) {
+    const { item, image } = entry;
+    if (isSavingImage(item.id)) return;
+    startDrag(event, {
+      id: item.id, image, origin: item.origin, movingItem: true,
+      boundsOnScreen: getBoundsOnScreen(item.placement, event.currentTarget),
+      placeAt(bounds, pointer) {
+        const placement = getPlacement(bounds, pointer);
+        if (placement) void moveImageItem(entry, placement);
+      },
+    });
+  }
+
   function openSource(source: SourceItem) {
     setOpenedSource({
       id: source.id,
@@ -157,6 +237,7 @@ export function Workspace() {
       return;
     }
     stopSharing(sourceId);
+    discardSourceCutouts(sourceId);
     setSourceItems((current) => current.filter((source) => source.id !== sourceId));
     setOpenedSource((current) => current?.id === sourceId ? null : current);
   }
@@ -178,13 +259,21 @@ export function Workspace() {
         onContextMenu={(event) => event.preventDefault()}
         onClickCapture={line.preventClickAfterLine}
         onPointerDown={(event) => {
-          if (viewDrag.current || hasLineGesture()) return;
+          if (viewDrag.current || hasLineGesture() || hasItemDrag()) return;
           if (event.button === 0) line.startLine(event);
-          if (event.button === 2) startMovingView(event);
+          if (event.button === 2 && snapshotsInProgress.current === 0) {
+            const cutout = findWorkspaceCutout(event);
+            const target = event.target instanceof Element ? event.target.closest('[data-workspace-item]') : null;
+            const selectedItem = imageItems.find(({ item }) => item.id === target?.getAttribute('data-workspace-item'));
+            if (cutout) pickCutout(event, cutout, getBoundsOnScreen(cutout.origin.bounds, event.currentTarget));
+            else if (selectedItem) pickImageItem(event, selectedItem);
+            else startMovingView(event);
+          }
         }}
         onPointerMove={(event) => {
           line.extendLine(event);
           moveViewToPointer(event);
+          if (event.buttons === 0) setHighlightedOutlineId(findWorkspaceCutout(event)?.id);
         }}
         onPointerUp={(event) => {
           line.finishLine(event);
@@ -193,12 +282,14 @@ export function Workspace() {
         }}
         onPointerCancel={cancelPointerGesture}
         onLostPointerCapture={cancelPointerGesture}
+        onPointerLeave={() => setHighlightedOutlineId(undefined)}
       >
         <div className="workspace-plane">
           {sourceItems.map((source) => (
             <SourceButton
               key={source.id}
               id={getSourceButtonId(source.id)}
+              sourceId={source.id}
               positionInWorkspace={source.positionInWorkspace}
               name={source.name}
               isOpen={openedSource?.id === source.id}
@@ -207,7 +298,28 @@ export function Workspace() {
               onRemove={() => removeSource(source.id)}
             />
           ))}
-          <LinePreview linePoints={line.linePoints} closedOutline={line.closedOutline} />
+          {imageItems.map((entry) => (
+            <ImageItemView
+              key={entry.item.id}
+              itemId={entry.item.id}
+              name={entry.item.name}
+              image={entry.image}
+              origin={entry.item.origin}
+              style={{
+                left: entry.item.placement.x, top: entry.item.placement.y,
+                width: entry.item.placement.width, height: entry.item.placement.height,
+                visibility: preview?.movingItem && preview.id === entry.item.id ? 'hidden' : undefined,
+              }}
+              onRemove={() => { if (!hasItemDrag()) void deleteImageItem(entry); }}
+            />
+          ))}
+          <LinePreview
+            linePoints={line.linePoints}
+            outlines={workspaceCutouts.map(({ id, origin, image, isPlacing }) => ({
+              id, points: origin.outline, pending: !image || isPlacing,
+            }))}
+            highlightedOutlineId={highlightedOutlineId}
+          />
         </div>
       </main>
       <SourceImportMenu
@@ -221,11 +333,31 @@ export function Workspace() {
           source={openedSourceItem}
           openingPointInView={openedSource.openingPointInView}
           stream={streams.get(openedSourceItem.id)}
+          videoCutouts={{
+            cutouts: cutouts.filter(({ origin }) => origin.kind === 'source' && origin.itemId === openedSourceItem.id),
+            hasItemDrag, captureItem, pickCutout,
+          }}
           onClose={closeSourceViewer}
           onCloseFromKeyboard={closeSourceViewerFromKeyboard}
-          onStopSharing={() => stopSharing(openedSourceItem.id)}
+          onStopSharing={() => {
+            stopSharing(openedSourceItem.id);
+            discardSourceCutouts(openedSourceItem.id);
+          }}
         />
       )}
+      {preview && (
+        <ImageItemView
+          image={preview.image}
+          origin={preview.origin}
+          name="이미지 조각"
+          style={{
+            left: preview.boundsOnScreen.x, top: preview.boundsOnScreen.y,
+            width: preview.boundsOnScreen.width, height: preview.boundsOnScreen.height,
+            transformOrigin: `${preview.anchor.x}px ${preview.anchor.y}px`,
+          }}
+        />
+      )}
+      {notice && <p className="workspace-notice" role="status">{notice}</p>}
     </>
   );
 }

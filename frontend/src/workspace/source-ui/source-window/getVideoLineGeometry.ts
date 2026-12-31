@@ -1,4 +1,5 @@
 import type { LineBounds, LineGeometry } from '../../line/mapLineCoordinates';
+import type { LinePoint } from '../../line/smoothLine';
 
 export type VideoSize = { width: number; height: number };
 
@@ -6,7 +7,7 @@ export function getVideoLineGeometry(
   previewBounds: LineBounds,
   videoBounds: LineBounds,
   videoSize: VideoSize,
-): LineGeometry | null {
+): (LineGeometry & { toScreenPoint: (point: LinePoint) => LinePoint; scale: number }) | null {
   if (videoSize.width <= 0 || videoSize.height <= 0) return null;
   const scale = Math.min(videoBounds.width / videoSize.width, videoBounds.height / videoSize.height);
   if (scale <= 0) return null;
@@ -25,5 +26,7 @@ export function getVideoLineGeometry(
   return {
     bounds: { left, top, width: right - left, height: bottom - top },
     toContentPoint: ({ x, y }) => ({ x: (x - contentLeft) / scale, y: (y - contentTop) / scale }),
+    toScreenPoint: ({ x, y }) => ({ x: contentLeft + x * scale, y: contentTop + y * scale }),
+    scale,
   };
 }

@@ -6,6 +6,7 @@ import './sourceButton.css';
 
 type SourceButtonProps = {
   id: string;
+  sourceId: string;
   positionInWorkspace: SourceItem['positionInWorkspace'];
   name: string;
   isOpen: boolean;
@@ -17,7 +18,7 @@ type SourceButtonProps = {
 const rightClickToleranceInPixels = 5;
 const menuMarginInPixels = 4;
 
-export function SourceButton({ id, positionInWorkspace, name, isOpen, isSharing, onOpen, onRemove }: SourceButtonProps) {
+export function SourceButton({ id, sourceId, positionInWorkspace, name, isOpen, isSharing, onOpen, onRemove }: SourceButtonProps) {
   const rightPress = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +66,7 @@ export function SourceButton({ id, positionInWorkspace, name, isOpen, isSharing,
         id={id}
         type="button"
         className="source-button"
+      data-workspace-item={sourceId}
         style={{ left: positionInWorkspace.x, top: positionInWorkspace.y }}
         aria-haspopup="dialog"
         aria-expanded={isOpen}

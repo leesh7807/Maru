@@ -42,3 +42,20 @@ body {
   transform: translate(var(--workspace-offset-x), var(--workspace-offset-y)) scale(var(--workspace-scale));
   transform-origin: 0 0;
 }
+
+.workspace-notice {
+  position: fixed;
+  z-index: 6;
+  bottom: 18px;
+  left: 50%;
+  max-width: calc(100vw - 36px);
+  margin: 0;
+  padding: 8px 12px;
+  translate: -50% 0;
+  border: 1px solid var(--source-boundary);
+  border-radius: 5px;
+  background: var(--source-surface);
+  color: var(--source-ink);
+  pointer-events: none;
+  font-size: 14px;
+}
