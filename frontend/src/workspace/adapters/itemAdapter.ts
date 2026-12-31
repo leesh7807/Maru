@@ -6,10 +6,11 @@ import {
   saveTemporarySourceItem,
   useDragImage,
   useImageItems,
+  useItemMenu,
 } from '../../item';
 import type { ImageItemWithAsset, ItemPoint, SourceItem } from '../../item';
 
-export { ImageItemView } from '../../item';
+export { ImageItemView, ItemMenu } from '../../item';
 
 type WorkspaceItem =
   | { kind: 'source'; item: SourceItem }
@@ -17,8 +18,9 @@ type WorkspaceItem =
 
 export function useItemAdapter(onNotice: (message: string) => void) {
   const [sourceItems, setSourceItems] = useState(loadTemporarySourceItems);
-  const { imageItems, ...images } = useImageItems(onNotice);
+  const { imageItems, deleteImageItem, ...images } = useImageItems(onNotice);
   const drag = useDragImage();
+  const menu = useItemMenu();
   const items: WorkspaceItem[] = [
     ...sourceItems.map((item) => ({ kind: 'source' as const, item })),
     ...imageItems.map((entry) => ({ kind: 'image' as const, ...entry })),
@@ -35,16 +37,20 @@ export function useItemAdapter(onNotice: (message: string) => void) {
     return source;
   }
 
-  function removeSource(sourceId: string) {
+  async function removeItem(itemId: string): Promise<WorkspaceItem | undefined> {
+    const entry = items.find(({ item }) => item.id === itemId);
+    if (!entry) return;
+    if (entry.kind === 'image') return (await deleteImageItem(entry)) ? entry : undefined;
+
     try {
-      removeTemporarySourceItem(sourceId);
+      removeTemporarySourceItem(itemId);
     } catch (error) {
       console.warn('브라우저에서 이 원본 자리를 지우지 못했어요.', error);
-      return false;
+      return;
     }
-    setSourceItems((current) => current.filter((source) => source.id !== sourceId));
-    return true;
+    setSourceItems((current) => current.filter((source) => source.id !== itemId));
+    return entry;
   }
 
-  return { items, images, drag, addBrowserTabSource, removeSource };
+  return { items, images, drag, menu, addBrowserTabSource, removeItem };
 }

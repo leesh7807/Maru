@@ -40,6 +40,7 @@ export function useDrawingTool(getLineGeometry: GetLineGeometry, {
   const suppressPointerClick = useRef(false);
   const [linePoints, setLinePoints] = useState<LinePoint[]>([]);
   const hasLineGesture = useCallback(() => gestureRef.current !== null, []);
+  const hasStartedLine = useCallback(() => gestureRef.current?.line != null, []);
 
   const stopGesture = useCallback(() => {
     const gesture = gestureRef.current;
@@ -181,6 +182,7 @@ export function useDrawingTool(getLineGeometry: GetLineGeometry, {
   return {
     linePoints,
     hasLineGesture,
+    hasStartedLine,
     startLine,
     extendLine,
     finishLine,

@@ -3,7 +3,7 @@ import type { CSSProperties, PointerEvent } from 'react';
 import type { ImageItemWithAsset, ImageSourceOrigin, ItemBounds, ItemPoint, SourceItem } from '../item';
 import { useDrawingAdapter } from './adapters/drawingAdapter';
 import { captureSelection } from './adapters/imageAdapter';
-import { ImageItemView, useItemAdapter } from './adapters/itemAdapter';
+import { ImageItemView, ItemMenu, useItemAdapter } from './adapters/itemAdapter';
 import { getSourceButtonId, useSourceAdapter } from './adapters/sourceAdapter';
 import { captureWorkspace } from './captureWorkspace';
 import type { CapturedSelection, ImageSelection } from './model/selection';
@@ -18,6 +18,10 @@ type ViewDrag = {
   lastPointerOnScreen: { x: number; y: number };
 };
 
+function getItemElement(target: EventTarget | null) {
+  return target instanceof Element ? target.closest<HTMLElement>('[data-workspace-item]') : null;
+}
+
 export function Workspace() {
   const workspaceRef = useRef<HTMLElement>(null);
   const viewDrag = useRef<ViewDrag | null>(null);
@@ -31,8 +35,9 @@ export function Workspace() {
   const sources = useSourceAdapter();
   const openedSource = items.items.find(({ item }) => item.id === sources.openedSourceId);
   const workspaceSelections = selections.filter(({ origin }) => origin.kind === 'workspace');
-  const { isSavingImage, addImageItem, moveImageItem, deleteImageItem } = items.images;
+  const { isSavingImage, addImageItem, moveImageItem } = items.images;
   const { hasImageDrag, preview, startDrag } = items.drag;
+  const menu = items.menu;
   const drawing = useDrawingAdapter((element) => {
     const bounds = element.getBoundingClientRect();
     return {
@@ -111,6 +116,7 @@ export function Workspace() {
   function cancelPointerGesture(event: PointerEvent<HTMLElement>) {
     drawing.cancel(event);
     stopMovingView(event);
+    menu.cancelPress(event);
   }
 
   function captureWorkspaceSelection(outline: readonly ItemPoint[]) {
@@ -217,10 +223,15 @@ export function Workspace() {
     openSource(items.addBrowserTabSource(sourceId, centerInWorkspace));
   }
 
-  function removeSource(sourceId: string) {
-    if (sources.isChoosingTab || !items.removeSource(sourceId)) return;
-    sources.removeSource(sourceId);
-    discardSourceSelections(sourceId);
+  async function removeItem(itemId: string) {
+    if (hasImageDrag()) return;
+    const target = items.items.find(({ item }) => item.id === itemId);
+    if (target?.kind === 'source' && sources.isChoosingTab) return;
+    const removed = await items.removeItem(itemId);
+    if (removed?.kind === 'source') {
+      sources.removeSource(itemId);
+      discardSourceSelections(itemId);
+    }
   }
 
   const workspaceStyle = {
@@ -239,21 +250,35 @@ export function Workspace() {
         style={workspaceStyle}
         onContextMenu={(event) => event.preventDefault()}
         onClickCapture={drawing.preventClickAfterLine}
+        onKeyDown={(event) => {
+          if (event.key !== 'Delete') return;
+          const itemId = getItemElement(event.target)?.dataset.workspaceItem;
+          if (!itemId) return;
+          event.preventDefault();
+          void removeItem(itemId);
+        }}
         onPointerDown={(event) => {
           if (viewDrag.current || isDrawing() || hasImageDrag()) return;
           if (event.button === 0) drawing.start(event);
           if (event.button === 2 && snapshotsInProgress.current === 0) {
             const selection = findWorkspaceSelection(event);
-            const target = event.target instanceof Element ? event.target.closest('[data-workspace-item]') : null;
-            const selectedItem = items.items.find(({ item }) => item.id === target?.getAttribute('data-workspace-item'));
-            if (selection) pickSelection(event, selection, getBoundsOnScreen(selection.origin.bounds, event.currentTarget));
-            else if (selectedItem?.kind === 'image') pickImageItem(event, selectedItem);
-            else startMovingView(event);
+            const target = getItemElement(event.target);
+            const selectedItem = items.items.find(({ item }) => item.id === target?.dataset.workspaceItem);
+            if (selection) {
+              pickSelection(event, selection, getBoundsOnScreen(selection.origin.bounds, event.currentTarget));
+            } else if (target && selectedItem) {
+              menu.startPress(event, selectedItem.item.id, target);
+              if (selectedItem.kind === 'image') pickImageItem(event, selectedItem);
+            } else {
+              startMovingView(event);
+            }
           }
         }}
         onPointerMove={(event) => {
           drawing.extend(event);
+          if (sources.openedSourceId && drawing.hasStartedLine()) sources.closeWindow();
           moveViewToPointer(event);
+          menu.movePress(event);
           if (event.buttons === 0) setHighlightedOutlineId(findWorkspaceSelection(event)?.id);
         }}
         onPointerUp={(event) => {
@@ -261,6 +286,7 @@ export function Workspace() {
           if (result?.outline) captureWorkspaceSelection(result.outline);
           moveViewToPointer(event);
           stopMovingView(event);
+          menu.finishPress(event);
         }}
         onPointerCancel={cancelPointerGesture}
         onLostPointerCapture={cancelPointerGesture}
@@ -277,7 +303,6 @@ export function Workspace() {
               isOpen={sources.openedSourceId === entry.item.id}
               isSharing={sources.isSharing(entry.item.id)}
               onOpen={() => openSource(entry.item)}
-              onRemove={() => removeSource(entry.item.id)}
             />
           ) : (
             <ImageItemView
@@ -291,7 +316,6 @@ export function Workspace() {
                 width: entry.item.placement.width, height: entry.item.placement.height,
                 visibility: preview?.movingItem && preview.id === entry.item.id ? 'hidden' : undefined,
               }}
-              onRemove={() => { if (!hasImageDrag()) void deleteImageItem(entry); }}
             />
           ))}
           {drawing.renderOverlay({
@@ -307,6 +331,7 @@ export function Workspace() {
         shareBrowserTab={sources.shareBrowserTab}
         onBrowserTabImported={addBrowserTabSource}
       />
+      <ItemMenu target={menu.target} onRemove={(itemId) => { void removeItem(itemId); }} />
       {openedSource?.kind === 'source' && sources.renderWindow(openedSource.item, {
         selections: selections.filter(({ origin }) => origin.kind === 'source' && origin.itemId === openedSource.item.id),
         hasImageDrag, addSelection, pickSelection,

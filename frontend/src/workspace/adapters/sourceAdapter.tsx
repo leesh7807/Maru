@@ -68,6 +68,7 @@ export function useSourceAdapter() {
 
   return {
     openedSourceId: opened?.id, isChoosingTab, shareBrowserTab, openSource, removeSource, renderWindow,
+    closeWindow: close,
     isSharing: (sourceId: string) => streams.has(sourceId),
   };
 }

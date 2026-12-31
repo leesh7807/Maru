@@ -73,15 +73,17 @@ export function useImageItems(onNotice: (message: string) => void) {
     }
   }
 
-  async function deleteImageItem({ item, image }: ImageItemWithAsset) {
-    if (isSavingImage(item.id)) return;
+  async function deleteImageItem({ item, image }: ImageItemWithAsset): Promise<boolean> {
+    if (isSavingImage(item.id)) return false;
     savingItems.current.add(item.id);
     try {
       await removeImageItem(item, image);
       setImageItems((current) => current.filter((entry) => entry.item.id !== item.id));
       onNotice('');
+      return true;
     } catch (error) {
       reportStorageError(error);
+      return false;
     } finally {
       savingItems.current.delete(item.id);
     }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { ImageOrigin, ItemBounds, ItemPoint } from './model/item';
 
+export const itemDragThresholdInPixels = 5;
+
 type DragImageOptions = {
   id: string;
   movingItem: boolean;
@@ -50,7 +52,7 @@ export function useDragImage() {
         cancelDrag();
         return;
       }
-      if (!drag.moved && Math.hypot(event.clientX - drag.startOnScreen.x, event.clientY - drag.startOnScreen.y) <= 5) return;
+      if (!drag.moved && Math.hypot(event.clientX - drag.startOnScreen.x, event.clientY - drag.startOnScreen.y) <= itemDragThresholdInPixels) return;
       drag.moved = true;
       setPreview({ ...drag, boundsOnScreen: getDraggedBounds(drag, { x: event.clientX, y: event.clientY }) });
     }

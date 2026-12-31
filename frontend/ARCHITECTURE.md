@@ -14,12 +14,14 @@
 - `source/browser-tab/`은 브라우저 탭의 공유를 시작하고 스트림의 수명을 관리한다. `sourceAdapter.tsx`는 공유 상태에 맞춰 `source/window/`의 원본 창과 영상 미리보기를 연결한다. `Workspace`는 성공한 원본의 ID를 받아 `itemAdapter`에 자리 만들기를 요청하고, `sourceAdapter`로 원본을 연다.
 - `workspace/Workspace.tsx`는 작업면을 표시하고 가져오기 메뉴와 원본 창을 연결한다. 작업면의 보기 위치와 배율을 관리하고, 확대와 이동 입력에서 `navigateWorkspace.ts`의 `zoomViewAtPoint`와 `moveViewBy`를 호출한다. `navigateWorkspace.ts`는 작업면 좌표와 화면 좌표 사이도 변환한다.
 - `workspace/source-ui/`에는 작업면의 원본 버튼과 가져오기 메뉴를 둔다. 영상 재생과 확대·이동은 `source/window/`에 두고, 영상 위의 그리기 입력과 조각 선택은 `sourceAdapter`에서 연결한다.
+- `item/ItemMenu.tsx`는 놓인 Item의 우클릭을 처리하고 공통 삭제 메뉴를 표시한다. `Workspace`는 메뉴와 `Delete` 입력에서 `itemAdapter.removeItem(id)`를 호출한다. 원본 삭제가 완료되면 `sourceAdapter`로 공유를 종료하고 열린 창을 닫는다.
 
 ### 작업면과 원본에서 그리기
 
 - `drawing/model/line.ts`는 선과 종료 결과를 정의한다. `drawingTool.ts`는 시작·연장·종료·취소를 제공하고, 종료할 때 그린 선과 닫힌 윤곽을 돌려준다. 선 보정과 고리 판정은 `drawing/` 안에서 처리한다.
 - 고리는 획을 시작할 때 정한 영역의 짧은 변을 단위로 판정한다. 가로와 세로에 같은 단위를 쓰므로 화면 비율이 달라져도 획의 모양이 달라지지 않는다. 클릭과 그리기를 구분하는 이동 거리는 두 화면에서 같은 화면 픽셀 기준을 쓴다.
 - 작업면과 원본 창은 `drawingAdapter.tsx`에 각자의 그리기 영역과 좌표 변환을 넘긴다. 어댑터는 도구의 입력 동작과 `DrawingOverlay`를 제공하고, 종료 결과로 그린 선과 윤곽을 돌려준다. 영상에서는 오버레이와 프레임에 같은 확대·이동을 적용한다.
+- 원본 창 바깥에서 작업면의 선 그리기가 시작되면 `Workspace`가 `sourceAdapter`로 창을 닫는다. 작업면의 그리기 도구가 이미 받은 포인터 입력을 이어받는다.
 - 고리가 닫히면 `Workspace`와 `sourceAdapter`가 `imageAdapter.ts`를 호출한다. 작업면은 `captureWorkspace.ts`를 통해 DOM의 픽셀을 제공하고, 원본 영상은 현재 프레임을 제공한다. `imageAdapter`는 이 입력을 `image/model/image.ts`의 `ClipImageRequest`로 맞춰 `clipImage`에 넘긴다. `image/`는 같은 좌표계의 원본 범위와 윤곽, 자를 범위를 받아 그 안을 투명 PNG로 만든다.
 - `Workspace`는 `workspace/model/selection.ts`의 선택 데이터를 내려놓기 전까지 보관한다. 작업면에 놓는 순간 위치와 출처를 `itemAdapter`에 넘겨 이미지 Item을 만든다. 이미 놓인 이미지를 다시 끌면 같은 Item의 배치를 갱신한다.
 

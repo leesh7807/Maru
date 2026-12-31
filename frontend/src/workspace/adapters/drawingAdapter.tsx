@@ -16,6 +16,7 @@ export function useDrawingAdapter(getGeometry: GetLineGeometry) {
     cancel: tool.cancelLine,
     reset: tool.resetLine,
     isActive: tool.hasLineGesture,
+    hasStartedLine: tool.hasStartedLine,
     preventClickAfterLine: tool.preventClickAfterLine,
     renderOverlay,
   };
