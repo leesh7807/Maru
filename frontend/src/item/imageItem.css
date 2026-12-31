@@ -18,12 +18,20 @@
 
 .image-item polygon {
   fill: none;
-  stroke: rgb(101 91 83 / 23%);
-  stroke-width: 1px;
   stroke-linejoin: round;
 }
 
-.image-item:focus-visible polygon { stroke: #655b53; }
+.image-item-paper-edge {
+  stroke: rgb(255 252 242 / 90%);
+  stroke-width: 2.4px;
+}
+
+.image-item-outline {
+  stroke: rgb(101 91 83 / 26%);
+  stroke-width: 0.7px;
+}
+
+.image-item:focus-visible .image-item-outline { stroke: #655b53; }
 
 .image-item-drag {
   position: fixed;
