@@ -1,11 +1,11 @@
 type ViewPoint = { x: number; y: number };
 
-export type CanvasOffsetAndScale = {
+export type WorkspaceView = {
   offsetInView: ViewPoint;
   scale: number;
 };
 
-export const initialCanvasOffsetAndScale: CanvasOffsetAndScale = {
+export const initialWorkspaceView: WorkspaceView = {
   offsetInView: { x: 0, y: 0 },
   scale: 1,
 };
@@ -13,24 +13,24 @@ export const initialCanvasOffsetAndScale: CanvasOffsetAndScale = {
 const minimumScale = 0.25;
 const maximumScale = 4;
 
-export function toWorkspacePoint({ offsetInView, scale }: CanvasOffsetAndScale, pointInView: ViewPoint) {
+export function toWorkspacePoint({ offsetInView, scale }: WorkspaceView, pointInView: ViewPoint) {
   return {
     x: (pointInView.x - offsetInView.x) / scale,
     y: (pointInView.y - offsetInView.y) / scale,
   };
 }
 
-export function toViewPoint({ offsetInView, scale }: CanvasOffsetAndScale, pointInWorkspace: { x: number; y: number }) {
+export function toViewPoint({ offsetInView, scale }: WorkspaceView, pointInWorkspace: { x: number; y: number }) {
   return {
     x: offsetInView.x + pointInWorkspace.x * scale,
     y: offsetInView.y + pointInWorkspace.y * scale,
   };
 }
 
-export function panCanvas(
-  { offsetInView, scale }: CanvasOffsetAndScale,
+export function moveViewBy(
+  { offsetInView, scale }: WorkspaceView,
   deltaInView: ViewPoint,
-): CanvasOffsetAndScale {
+): WorkspaceView {
   return {
     scale,
     offsetInView: {
@@ -40,11 +40,11 @@ export function panCanvas(
   };
 }
 
-export function zoomCanvasAtPoint(
-  offsetAndScale: CanvasOffsetAndScale,
+export function zoomViewAtPoint(
+  offsetAndScale: WorkspaceView,
   pointerInView: ViewPoint,
   scaleFactor: number,
-): CanvasOffsetAndScale {
+): WorkspaceView {
   const { offsetInView, scale: previousScale } = offsetAndScale;
   const scale = Math.min(maximumScale, Math.max(minimumScale, previousScale * scaleFactor));
   if (scale === previousScale) return offsetAndScale;

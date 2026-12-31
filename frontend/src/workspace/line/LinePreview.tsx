@@ -1,12 +1,12 @@
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
-import type { LinePoint } from './lineSmoothing';
-import './drawing.css';
+import type { LinePoint } from './smoothLine';
+import './linePreview.css';
 
 type LinePreviewProps = {
-  strokePoints: readonly LinePoint[];
+  linePoints: readonly LinePoint[];
   closedOutline: readonly LinePoint[] | null;
-  canvasSize?: { width: number; height: number };
+  contentSize?: { width: number; height: number };
   style?: CSSProperties;
 };
 
@@ -14,7 +14,7 @@ function midpointCoordinates(first: LinePoint, second: LinePoint) {
   return `${(first.x + second.x) / 2} ${(first.y + second.y) / 2}`;
 }
 
-function strokePath(points: readonly LinePoint[]) {
+function getLinePath(points: readonly LinePoint[]) {
   const [first, second] = points;
   const last = points[points.length - 1];
   let linePath = `M ${first.x} ${first.y} L ${midpointCoordinates(first, second)}`;
@@ -26,32 +26,32 @@ function strokePath(points: readonly LinePoint[]) {
   return `${linePath} L ${last.x} ${last.y}`;
 }
 
-export function LinePreview({ strokePoints, closedOutline, canvasSize, style }: LinePreviewProps) {
+export function LinePreview({ linePoints, closedOutline, contentSize, style }: LinePreviewProps) {
   const clipId = useId();
-  const linePath = strokePoints.length >= 2 ? strokePath(strokePoints) : null;
+  const linePath = linePoints.length >= 2 ? getLinePath(linePoints) : null;
   if (!linePath && !closedOutline) return null;
-  const size = canvasSize ? '100%' : 1;
+  const size = contentSize ? '100%' : 1;
 
   return (
     <svg
-      className="drawing-preview"
+      className="line-preview"
       width={size}
       height={size}
-      viewBox={canvasSize ? `0 0 ${canvasSize.width} ${canvasSize.height}` : undefined}
-      overflow={canvasSize ? 'hidden' : 'visible'}
+      viewBox={contentSize ? `0 0 ${contentSize.width} ${contentSize.height}` : undefined}
+      overflow={contentSize ? 'hidden' : 'visible'}
       pointerEvents="none"
       aria-hidden="true"
       style={style}
     >
-      {canvasSize && (
+      {contentSize && (
         <defs>
           <clipPath id={clipId}>
-            <rect width={canvasSize.width} height={canvasSize.height} />
+            <rect width={contentSize.width} height={contentSize.height} />
           </clipPath>
         </defs>
       )}
       <g
-        clipPath={canvasSize ? `url(#${clipId})` : undefined}
+        clipPath={contentSize ? `url(#${clipId})` : undefined}
         fill="none"
         stroke="#655b53"
         strokeLinecap="round"

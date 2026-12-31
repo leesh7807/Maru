@@ -38,9 +38,9 @@
   overflow: hidden;
 }
 
-.source-preview[data-panning] { cursor: grabbing; }
+.source-preview[data-moving-view] { cursor: grabbing; }
 
-.source-preview .drawing-preview { transform-origin: center; }
+.source-preview .line-preview { transform-origin: center; }
 
 .source-preview video {
   position: absolute;

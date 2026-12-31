@@ -12,12 +12,12 @@
 
 - `workspace/model/sourceRecord.ts`는 원본의 ID, 이름, 종류와 작업면에 기록할 위치를 정의한다. `workspace/persistence/temporarySourceStorage.ts`는 임시 원본 기록을 브라우저에 저장하고 복원한다.
 - `source/browser-tab/`은 브라우저 탭의 공유를 시작하고 스트림의 수명을 관리한다. `workspace/source-ui/`의 `SourceImportMenu`는 공유를 요청하고 성공한 원본의 ID를 `Workspace`에 돌려준다. `Workspace`는 그 원본의 자리를 정하고 저장한 뒤 창을 연다.
-- `workspace/Workspace.tsx`는 캔버스와 가져오기 메뉴, 열린 원본 창을 조립한다. `workspace/source-ui/`의 `SourceButton`은 작업면의 원본 자리에 이름과 공유 상태를 표시하고, 좌클릭으로 원본을 열거나 우클릭 메뉴에서 자리를 제거하게 한다. `Canvas`는 버튼을 자식으로 받아 줌·이동·그리기를 처리한다.
-- `source-ui/source-window/`의 `SourceViewerAdapter`는 열린 원본 기록과 공유 상태에 따라 영상이나 종료 기록을 `SourceViewer`에 전달한다. `canvasCoordinates.ts`는 작업면과 화면 사이의 좌표를 변환하고, 캔버스를 옮기거나 확대할 때 화면상 원점과 배율을 갱신한다.
+- `workspace/Workspace.tsx`는 작업면을 표시하고 가져오기 메뉴와 원본 창을 연결한다. 작업면의 보기 위치와 배율을 관리하고, 확대와 이동 입력에서 `navigateWorkspace.ts`의 `zoomViewAtPoint`와 `moveViewBy`를 호출한다. `navigateWorkspace.ts`는 작업면 좌표와 화면 좌표 사이도 변환한다.
+- `workspace/source-ui/`의 `SourceButton`은 작업면의 원본 자리에 이름과 공유 상태를 표시하고, 좌클릭으로 원본을 열거나 우클릭 메뉴에서 자리를 제거하게 한다. `source-window/`의 `SourceViewerAdapter`는 열린 원본 기록과 공유 상태에 따라 영상이나 종료 기록을 `SourceViewer`에 전달한다.
 
 ### 작업면과 원본에서 그리기
 
-- `drawing/`은 작업면과 원본이 함께 쓰는 획 입력, 보정, 고리 판정과 표시를 둔다. `Canvas`와 `SourceVideoPreview`는 `DrawingCanvas`로 그릴 수 있는 화면 영역과 화면 좌표를 표시 좌표로 바꾸는 함수를 `useStrokeDrawing`에 넘긴다. 공유 영상에서는 여백을 뺀 영상의 보이는 영역을 기준으로 삼는다.
+- `workspace/line/`은 작업면과 원본이 함께 쓰는 선 입력, 보정, 고리 판정과 표시를 둔다. `Workspace`와 `SourceVideoPreview`는 그릴 수 있는 화면 영역과 화면 좌표를 각 화면의 내용 좌표로 바꾸는 함수를 `useDrawLine`에 넘긴다. 공유 영상에서는 여백을 뺀 영상의 보이는 영역을 기준으로 삼는다.
 - 고리는 획을 시작할 때 정한 영역의 짧은 변을 단위로 판정한다. 가로와 세로에 같은 단위를 쓰므로 화면 비율이 달라져도 획의 모양이 달라지지 않는다. 클릭과 그리기를 구분하는 이동 거리는 두 화면에서 같은 화면 픽셀 기준을 쓴다.
 - `LinePreview`는 그리는 동안의 획과 손을 뗀 뒤 판정된 닫힌 윤곽을 표시한다. 영상에서는 그림과 영상에 같은 확대·이동을 적용한다. 고른 모양대로 내용을 잘라 조각을 만드는 일은 cutout 기능이 맡고, 배치와 이동은 작업 공간이 맡는다.
 
@@ -44,10 +44,10 @@
 
 | 대상 | 기본 규칙 | 예시 |
 | --- | --- | --- |
-| 폴더 | 제품 개념이나 담당 기능을 소문자로 쓰고, 여러 단어는 하이픈으로 잇는다. | `drawing/`, `source-viewer/` |
-| React 컴포넌트 파일 | 대표 컴포넌트 이름을 PascalCase로 쓴다. JSX를 쓰는 파일은 `.tsx`를 사용한다. | `LinePreview.tsx` |
-| 일반 TypeScript 파일 | 역할을 드러내는 이름을 camelCase로 쓴다. 한 동작이 중심이면 동사로, 관련 로직을 묶으면 개념이나 책임의 이름으로 시작한다. | `closedLoop.ts`, `drawingCanvas.ts` |
-| React 훅 파일 | 대표 훅 이름을 따라 `use`로 시작한다. JSX 사용 여부에 따라 `.ts` 또는 `.tsx`를 쓴다. | `useStrokeDrawing.ts` |
+| 폴더 | 다루는 제품 개념을 명사형으로 쓰고, 여러 단어는 하이픈으로 잇는다. | `workspace/`, `line/`, `source-window/` |
+| React 컴포넌트 파일 | 화면에 표시하는 대상의 이름을 명사형 PascalCase로 쓴다. JSX를 쓰는 파일은 `.tsx`를 사용한다. | `LinePreview.tsx` |
+| 일반 TypeScript 파일 | 행동을 구현하는 파일은 동사와 대상을 camelCase로 쓴다. 도메인 전체에 가하는 행동은 해당 도메인 폴더에 직접 둔다. 데이터만 정의하는 파일은 그 데이터의 이름을 쓴다. | `workspace/navigateWorkspace.ts`, `line/smoothLine.ts` |
+| React 훅 파일 | 대표 훅 이름을 따라 `use`로 시작한다. JSX 사용 여부에 따라 `.ts` 또는 `.tsx`를 쓴다. | `useDrawLine.ts` |
 
 새 폴더는 독립된 책임이 생길 때 만든다.
 

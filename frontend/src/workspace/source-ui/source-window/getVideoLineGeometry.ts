@@ -1,12 +1,12 @@
-import type { DrawingBounds, DrawingCanvasGeometry } from '../../../drawing/drawingCanvas';
+import type { LineBounds, LineGeometry } from '../../line/mapLineCoordinates';
 
 export type VideoSize = { width: number; height: number };
 
-export function getVideoDrawingGeometry(
-  previewBounds: DrawingBounds,
-  videoBounds: DrawingBounds,
+export function getVideoLineGeometry(
+  previewBounds: LineBounds,
+  videoBounds: LineBounds,
   videoSize: VideoSize,
-): DrawingCanvasGeometry | null {
+): LineGeometry | null {
   if (videoSize.width <= 0 || videoSize.height <= 0) return null;
   const scale = Math.min(videoBounds.width / videoSize.width, videoBounds.height / videoSize.height);
   if (scale <= 0) return null;
@@ -24,6 +24,6 @@ export function getVideoDrawingGeometry(
 
   return {
     bounds: { left, top, width: right - left, height: bottom - top },
-    toCanvasPoint: ({ x, y }) => ({ x: (x - contentLeft) / scale, y: (y - contentTop) / scale }),
+    toContentPoint: ({ x, y }) => ({ x: (x - contentLeft) / scale, y: (y - contentTop) / scale }),
   };
 }
