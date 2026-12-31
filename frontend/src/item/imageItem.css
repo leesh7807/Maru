@@ -1,5 +1,5 @@
 .image-item {
-  --image-item-shadow: 0.5px 1px 2px rgb(48 38 28 / 13%);
+  --image-item-shadow: 1.5px 3px 1.75px rgb(48 38 28 / 18%);
   position: absolute;
   pointer-events: none;
   filter: drop-shadow(var(--image-item-shadow));
@@ -25,7 +25,7 @@
 }
 
 .image-item-drag {
-  --image-item-shadow: 2px 4px 5px rgb(48 38 28 / 20%);
+  --image-item-shadow: 3px 6px 4px rgb(48 38 28 / 26%);
   position: fixed;
   z-index: 5;
   pointer-events: none;
