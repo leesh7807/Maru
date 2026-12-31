@@ -10,7 +10,7 @@ import {
   saveTemporarySourceRecord,
 } from './persistence/temporarySourceStorage';
 import { SourceImportMenu } from './source-ui/SourceImportMenu';
-import { SourceOpenButton } from './source-ui/SourceOpenButton';
+import { SourceButton } from './source-ui/SourceButton';
 import { SourceViewerAdapter } from './source-ui/source-window/SourceViewerAdapter';
 import './workspace.css';
 
@@ -19,8 +19,8 @@ type OpenedSource = {
   openingPointInView: { x: number; y: number };
 };
 
-function getSourceOpenButtonId(sourceId: string) {
-  return `source-open-button-${sourceId}`;
+function getSourceButtonId(sourceId: string) {
+  return `source-button-${sourceId}`;
 }
 
 export function Workspace() {
@@ -33,7 +33,7 @@ export function Workspace() {
   const closeSourceViewerFromKeyboard = useCallback(() => {
     closeSourceViewer();
     if (!openedSource) return;
-    const buttonId = getSourceOpenButtonId(openedSource.id);
+    const buttonId = getSourceButtonId(openedSource.id);
     window.requestAnimationFrame(() => document.getElementById(buttonId)?.focus({ preventScroll: true }));
   }, [closeSourceViewer, openedSource]);
 
@@ -76,9 +76,9 @@ export function Workspace() {
     <>
       <Canvas offsetAndScale={offsetAndScale} setOffsetAndScale={setOffsetAndScale}>
         {sourceRecords.map((record) => (
-          <SourceOpenButton
+          <SourceButton
             key={record.id}
-            id={getSourceOpenButtonId(record.id)}
+            id={getSourceButtonId(record.id)}
             positionInWorkspace={record.positionInWorkspace}
             name={record.name}
             isOpen={openedSource?.id === record.id}

@@ -12,7 +12,7 @@
 
 - `workspace/model/sourceRecord.ts`는 원본의 ID, 이름, 종류와 작업면에 기록할 위치를 정의한다. `workspace/persistence/temporarySourceStorage.ts`는 임시 원본 기록을 브라우저에 저장하고 복원한다.
 - `source/browser-tab/`은 브라우저 탭의 공유를 시작하고 스트림의 수명을 관리한다. `workspace/source-ui/`의 `SourceImportMenu`는 공유를 요청하고 성공한 원본의 ID를 `Workspace`에 돌려준다. `Workspace`는 그 원본의 자리를 정하고 저장한 뒤 창을 연다.
-- `workspace/Workspace.tsx`는 캔버스와 가져오기 메뉴, 열린 원본 창을 조립한다. `workspace/source-ui/`의 `SourceOpenButton`은 작업면의 원본 자리에 이름과 공유 상태를 표시하고, 클릭하면 원본을 연다. `Canvas`는 버튼을 자식으로 받아 줌·이동·그리기를 처리한다.
+- `workspace/Workspace.tsx`는 캔버스와 가져오기 메뉴, 열린 원본 창을 조립한다. `workspace/source-ui/`의 `SourceButton`은 작업면의 원본 자리에 이름과 공유 상태를 표시하고, 좌클릭으로 원본을 열거나 우클릭 메뉴에서 자리를 제거하게 한다. `Canvas`는 버튼을 자식으로 받아 줌·이동·그리기를 처리한다.
 - `source-ui/source-window/`의 `SourceViewerAdapter`는 열린 원본 기록과 공유 상태에 따라 영상이나 종료 기록을 `SourceViewer`에 전달한다. `canvasCoordinates.ts`는 작업면과 화면 사이의 좌표를 변환하고, 캔버스를 옮기거나 확대할 때 화면상 원점과 배율을 갱신한다.
 
 ### 작업면과 원본에서 그리기

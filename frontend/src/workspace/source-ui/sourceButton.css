@@ -1,0 +1,62 @@
+.source-button {
+  position: absolute;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.source-button[aria-expanded='true'] { visibility: hidden; }
+
+.source-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 160px;
+  min-height: 35px;
+  padding: 5px 9px;
+  border: 1px dashed var(--source-stroke);
+  background: var(--source-surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--source-ink);
+  text-align: start;
+}
+
+.source-live-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--source-live);
+}
+
+.source-context-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--source-boundary);
+  border-radius: 6px;
+  background: var(--source-surface);
+  box-shadow: 0 4px 14px rgb(48 46 44 / 9%);
+}
+
+.source-context-menu button {
+  min-width: 96px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--source-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.source-context-menu button:hover,
+.source-context-menu button:focus-visible { background: #eeebe7; }
