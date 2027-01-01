@@ -5,7 +5,8 @@
   filter: drop-shadow(var(--image-item-shadow));
 }
 
-.image-item img {
+.image-item img,
+.image-item canvas {
   display: block;
   position: absolute;
   inset: 0;

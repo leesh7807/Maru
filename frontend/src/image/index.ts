@@ -1,2 +1,3 @@
-export { clipImage, getOutlineBounds } from './clipImage';
-export type { ClipImageRequest, ClippedImage, ImageBounds, ImagePoint } from './model/image';
+export { clipPixels, getOutlineBounds } from './clipPixels';
+export { encodeImage } from './encodeImage';
+export type { ClipPixelsRequest, EncodedImage, ImageBounds, ImagePoint } from './model/image';

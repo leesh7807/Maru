@@ -1,10 +1,10 @@
-import type { ClippedImage } from '../image';
+import type { EncodedImage } from '../../image';
 import type { ImageItem, ImageOrigin, ItemBounds } from './model/item';
 
 export type NewImageItem = {
   id: string;
   origin: ImageOrigin;
-  image: ClippedImage;
+  image: EncodedImage;
   placement: ItemBounds;
 };
 

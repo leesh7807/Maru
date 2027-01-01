@@ -1,7 +1,7 @@
 import type { ImageBounds, ImagePoint } from '../image';
 import type { WorkspaceView } from './model/view';
 import { toViewPoint, toWorkspacePoint } from './navigateWorkspace';
-import { containsOutlinePoint } from './selection';
+import { containsOutlinePoint } from './cutout';
 
 function crossesRect(a: ImagePoint, b: ImagePoint, rect: DOMRect) {
   const dx = b.x - a.x;
@@ -21,19 +21,19 @@ export function captureWorkspace(
   workspace: HTMLElement,
   view: WorkspaceView,
   outline: readonly ImagePoint[],
-  selectionBounds: ImageBounds,
+  cutoutBounds: ImageBounds,
 ) {
   const bounds = workspace.getBoundingClientRect();
   const outlineOnScreen = outline.map((point) => {
     const mapped = toViewPoint(view, point);
     return { x: mapped.x + bounds.left, y: mapped.y + bounds.top };
   });
-  const selectionInView = toViewPoint(view, selectionBounds);
+  const cutoutInView = toViewPoint(view, cutoutBounds);
   const areaOnScreen = {
-    x: selectionInView.x + bounds.left,
-    y: selectionInView.y + bounds.top,
-    width: selectionBounds.width * view.scale,
-    height: selectionBounds.height * view.scale,
+    x: cutoutInView.x + bounds.left,
+    y: cutoutInView.y + bounds.top,
+    width: cutoutBounds.width * view.scale,
+    height: cutoutBounds.height * view.scale,
   };
   const items = Array.from(workspace.querySelectorAll<HTMLElement>('[data-workspace-item]'));
   const nearbyItems = new Set(items.filter((element) => {

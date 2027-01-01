@@ -7,16 +7,21 @@ export const itemDragThresholdInPixels = 5;
 type DragImageOptions = {
   id: string;
   movingItem: boolean;
-  image: Blob;
+  image: Blob | Promise<HTMLCanvasElement>;
   origin: ImageOrigin;
   boundsOnScreen: ItemBounds;
   placeAt: (boundsOnScreen: ItemBounds, pointerOnScreen: ItemPoint) => void;
+  confirmAtOrigin?: () => void;
 };
 
-type ImageDrag = DragImageOptions & {
+type DraggedImage = Blob | HTMLCanvasElement;
+
+type ImageDrag = Omit<DragImageOptions, 'image'> & {
+  image: DraggedImage | null;
   pointerId: number;
   captureTarget: HTMLElement;
   startOnScreen: ItemPoint;
+  positionOnScreen: ItemPoint;
   anchor: ItemPoint;
   moved: boolean;
 };
@@ -31,7 +36,9 @@ function getDraggedBounds(drag: ImageDrag, position: ItemPoint): ItemBounds {
 
 export function useDragImage() {
   const active = useRef<ImageDrag | null>(null);
-  const [preview, setPreview] = useState<(DragImageOptions & { anchor: ItemPoint }) | null>(null);
+  const [preview, setPreview] = useState<{
+    id: string; movingItem: boolean; image: DraggedImage; origin: ImageOrigin; boundsOnScreen: ItemBounds; anchor: ItemPoint;
+  } | null>(null);
   const hasImageDrag = useCallback(() => active.current !== null, []);
 
   const cancelDrag = useCallback(() => {
@@ -44,6 +51,12 @@ export function useDragImage() {
     setPreview(null);
   }, []);
 
+  const refreshPreview = useCallback((drag: ImageDrag) => {
+    const { id, movingItem, image, origin, anchor, positionOnScreen } = drag;
+    if (!drag.moved || !image) return;
+    setPreview({ id, movingItem, image, origin, anchor, boundsOnScreen: getDraggedBounds(drag, positionOnScreen) });
+  }, []);
+
   useEffect(() => {
     function move(event: PointerEvent) {
       const drag = active.current;
@@ -54,7 +67,8 @@ export function useDragImage() {
       }
       if (!drag.moved && Math.hypot(event.clientX - drag.startOnScreen.x, event.clientY - drag.startOnScreen.y) <= itemDragThresholdInPixels) return;
       drag.moved = true;
-      setPreview({ ...drag, boundsOnScreen: getDraggedBounds(drag, { x: event.clientX, y: event.clientY }) });
+      drag.positionOnScreen = { x: event.clientX, y: event.clientY };
+      refreshPreview(drag);
     }
 
     function finish(event: PointerEvent) {
@@ -62,7 +76,11 @@ export function useDragImage() {
       if (drag?.pointerId !== event.pointerId || event.button !== 2) return;
       const point = { x: event.clientX, y: event.clientY };
       cancelDrag();
-      if (drag.moved) drag.placeAt(getDraggedBounds(drag, point), point);
+      if (drag.moved || Math.hypot(point.x - drag.startOnScreen.x, point.y - drag.startOnScreen.y) > itemDragThresholdInPixels) {
+        drag.placeAt(getDraggedBounds(drag, point), point);
+      } else {
+        drag.confirmAtOrigin?.();
+      }
     }
 
     function cancel(event: PointerEvent) {
@@ -90,21 +108,33 @@ export function useDragImage() {
       window.removeEventListener('blur', cancelDrag);
       cancelDrag();
     };
-  }, [cancelDrag, hasImageDrag]);
+  }, [cancelDrag, hasImageDrag, refreshPreview]);
 
   function startDrag(event: ReactPointerEvent<HTMLElement>, options: DragImageOptions) {
     if (active.current || event.button !== 2) return;
     const startOnScreen = { x: event.clientX, y: event.clientY };
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    active.current = {
+    const drag: ImageDrag = {
       ...options,
+      image: options.image instanceof Blob ? options.image : null,
       pointerId: event.pointerId,
       captureTarget: event.currentTarget,
       startOnScreen,
+      positionOnScreen: startOnScreen,
       anchor: { x: startOnScreen.x - options.boundsOnScreen.x, y: startOnScreen.y - options.boundsOnScreen.y },
       moved: false,
     };
+    active.current = drag;
+    if (!(options.image instanceof Blob)) {
+      void options.image.then((pixels) => {
+        if (active.current !== drag) return;
+        drag.image = pixels;
+        refreshPreview(drag);
+      }, () => {
+        if (active.current === drag) cancelDrag();
+      });
+    }
   }
 
   return { hasImageDrag, preview, startDrag };

@@ -2,7 +2,7 @@ export type ImagePoint = { x: number; y: number };
 
 export type ImageBounds = ImagePoint & { width: number; height: number };
 
-export interface ClipImageRequest {
+export interface ClipPixelsRequest {
   source: CanvasImageSource;
   /** The source, outline, and crop bounds share the same coordinate space. */
   sourceBounds: ImageBounds;
@@ -12,7 +12,7 @@ export interface ClipImageRequest {
   pixelsPerUnit?: number;
 }
 
-export type ClippedImage = {
+export type EncodedImage = {
   blob: Blob;
   pixelWidth: number;
   pixelHeight: number;

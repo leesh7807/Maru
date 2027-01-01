@@ -1,4 +1,4 @@
-import type { SourceItem } from '../../item';
+import type { SourceItem } from '../item';
 import './sourceButton.css';
 
 type SourceButtonProps = {

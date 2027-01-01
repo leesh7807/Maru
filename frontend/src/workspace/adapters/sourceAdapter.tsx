@@ -1,18 +1,18 @@
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import type { ItemBounds, ImageSourceOrigin, ItemPoint, SourceItem } from '../../item';
 import { getVideoGeometry, SourceVideoPreview, SourceWindow, useBrowserTabSharing } from '../../source';
-import type { CapturedSelection, ImageSelection } from '../model/selection';
-import { findSelectionAtPoint } from '../selection';
+import { captureCutout, findCutoutAtPoint } from '../cutout';
+import type { ItemBounds, ItemPoint, SourceItem } from '../item';
+import type { CapturedCutout, PendingCutout } from '../model/cutout';
 import { useDrawingAdapter } from './drawingAdapter';
-import { captureSelection } from './imageAdapter';
 
 type SourceDrawing = {
-  selections: readonly ImageSelection[];
+  cutout: PendingCutout | null;
   hasImageDrag: () => boolean;
-  addSelection: (result: CapturedSelection<ImageSourceOrigin>) => void;
-  pickSelection: (event: PointerEvent<HTMLElement>, selection: ImageSelection, bounds: ItemBounds) => void;
-  discardSelections: () => void;
+  receiveCutout: (result: CapturedCutout) => void;
+  pickCutout: (event: PointerEvent<HTMLElement>, cutout: PendingCutout, bounds: ItemBounds) => void;
+  onDrawingStarted: () => void;
+  discardCutout: () => void;
 };
 
 export function getSourceButtonId(sourceId: string) {
@@ -36,6 +36,10 @@ export function useSourceAdapter() {
 
   function removeSource(sourceId: string) {
     stopSharing(sourceId);
+    closeWindowForSource(sourceId);
+  }
+
+  function closeWindowForSource(sourceId: string) {
     setOpened((current) => current?.id === sourceId ? null : current);
   }
 
@@ -48,7 +52,7 @@ export function useSourceAdapter() {
       actions: (
         <button type="button" className="source-stop-sharing" aria-label="공유 중지" onClick={() => {
           stopSharing(source.id);
-          drawing.discardSelections();
+          drawing.discardCutout();
         }}>중지</button>
       ),
     } : undefined;
@@ -68,7 +72,7 @@ export function useSourceAdapter() {
 
   return {
     openedSourceId: opened?.id, isChoosingTab, shareBrowserTab, openSource, removeSource, renderWindow,
-    closeWindow: close,
+    closeWindow: close, closeWindowForSource,
     isSharing: (sourceId: string) => streams.has(sourceId),
   };
 }
@@ -80,7 +84,7 @@ function VideoWithDrawing({ sourceId, name, stream, drawing }: {
   drawing: SourceDrawing;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [highlightedSelectionId, setHighlightedSelectionId] = useState<string>();
+  const [highlightedOutlineId, setHighlightedOutlineId] = useState<string>();
   const { hasImageDrag } = drawing;
 
   function getGeometry(preview: HTMLElement) {
@@ -96,23 +100,24 @@ function VideoWithDrawing({ sourceId, name, stream, drawing }: {
   const { isActive } = videoDrawing;
   const isBusy = useCallback(() => isActive() || hasImageDrag(), [isActive, hasImageDrag]);
 
-  function selectionsAtSize(width: number, height: number) {
-    return drawing.selections.filter(({ origin }) => origin.kind === 'source'
-      && origin.frameWidth === width && origin.frameHeight === height);
+  function cutoutAtSize(width: number, height: number) {
+    const cutout = drawing.cutout;
+    const origin = cutout?.origin;
+    return origin?.kind === 'source' && origin.frameWidth === width && origin.frameHeight === height ? cutout : null;
   }
 
-  function findSelection(event: PointerEvent<HTMLElement>) {
+  function findVideoCutout(event: PointerEvent<HTMLElement>) {
     const geometry = getGeometry(event.currentTarget);
     const video = videoRef.current;
     if (!geometry || !video) return;
     const { left, top, width, height } = geometry.bounds;
     const { clientX: x, clientY: y } = event;
     if (x < left || x > left + width || y < top || y > top + height) return;
-    const selection = findSelectionAtPoint(selectionsAtSize(video.videoWidth, video.videoHeight), geometry.toContentPoint({ x, y }));
-    if (!selection) return;
-    const { bounds } = selection.origin;
+    const cutout = findCutoutAtPoint(cutoutAtSize(video.videoWidth, video.videoHeight), geometry.toContentPoint({ x, y }));
+    if (!cutout) return;
+    const { bounds } = cutout.origin;
     return {
-      selection,
+      cutout,
       bounds: { ...geometry.toScreenPoint(bounds), width: bounds.width * geometry.scale, height: bounds.height * geometry.scale },
     };
   }
@@ -131,37 +136,40 @@ function VideoWithDrawing({ sourceId, name, stream, drawing }: {
             return true;
           }
           if (event.button !== 2) return false;
-          const selected = findSelection(event);
-          if (!selected) return false;
-          drawing.pickSelection(event, selected.selection, selected.bounds);
+          const found = findVideoCutout(event);
+          if (!found) return false;
+          drawing.pickCutout(event, found.cutout, found.bounds);
           return true;
         },
         extend(event) {
+          const hadLine = videoDrawing.hasStartedLine();
           videoDrawing.extend(event);
-          if (event.buttons === 0) setHighlightedSelectionId(findSelection(event)?.selection.id);
+          if (!hadLine && videoDrawing.hasStartedLine()) drawing.onDrawingStarted();
+          if (event.buttons === 0) setHighlightedOutlineId(findVideoCutout(event)?.cutout.id);
         },
         finish(event) {
           const result = videoDrawing.finish(event);
           const video = videoRef.current;
           if (!result?.outline || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
           const { videoWidth: width, videoHeight: height } = video;
-          drawing.addSelection(captureSelection<ImageSourceOrigin>(result.outline, () => ({
+          drawing.receiveCutout(captureCutout(result.outline, () => ({
             source: video,
             sourceBounds: { x: 0, y: 0, width, height },
             origin: { kind: 'source', itemId: sourceId, name, frameWidth: width, frameHeight: height },
           })));
         },
         cancel: videoDrawing.cancel,
-        leave: () => setHighlightedSelectionId(undefined),
+        leave: () => setHighlightedOutlineId(undefined),
         preventClick: videoDrawing.preventClickAfterLine,
-        renderOverlay: (size, transform) => videoDrawing.renderOverlay({
-          outlines: selectionsAtSize(size.width, size.height).map(({ id, origin, image, isPlacing }) => ({
-            id, points: origin.outline, pending: !image || isPlacing,
-          })),
-          highlightedOutlineId: highlightedSelectionId,
-          contentSize: size,
-          style: { transform },
-        }),
+        renderOverlay: (size, transform) => {
+          const cutout = cutoutAtSize(size.width, size.height);
+          return videoDrawing.renderOverlay({
+            outlines: cutout ? [{ id: cutout.id, points: cutout.origin.outline, pending: !cutout.isReady || cutout.isPlacing }] : [],
+            highlightedOutlineId,
+            contentSize: size,
+            style: { transform },
+          });
+        },
       }}
     />
   );

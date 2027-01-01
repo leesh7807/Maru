@@ -1,20 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ImageOrigin } from './model/item';
 import './imageItem.css';
 
 export function ImageItemView({ image, origin, style, name, itemId }: {
-  image: Blob;
+  image: Blob | HTMLCanvasElement;
   origin: ImageOrigin;
   style: CSSProperties;
   name: string;
   itemId?: string;
 }) {
   const [url, setUrl] = useState<string>();
+  const previewCanvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (!(image instanceof Blob)) return;
     const nextUrl = URL.createObjectURL(image);
     setUrl(nextUrl);
     return () => URL.revokeObjectURL(nextUrl);
+  }, [image]);
+  useLayoutEffect(() => {
+    if (!(image instanceof Blob)) previewCanvas.current?.getContext('2d')?.drawImage(image, 0, 0);
   }, [image]);
 
   const clipPath = useMemo(() => {
@@ -36,7 +41,9 @@ export function ImageItemView({ image, origin, style, name, itemId }: {
       aria-hidden={itemId ? undefined : true}
       aria-keyshortcuts={itemId ? 'Delete' : undefined}
     >
-      {url && <img src={url} alt={itemId ? name : ''} draggable={false} loading={itemId ? 'lazy' : undefined} style={{ clipPath }} />}
+      {image instanceof Blob
+        ? url && <img src={url} alt={itemId ? name : ''} draggable={false} loading={itemId ? 'lazy' : undefined} style={{ clipPath }} />
+        : <canvas ref={previewCanvas} width={image.width} height={image.height} style={{ clipPath }} />}
     </div>
   );
 }

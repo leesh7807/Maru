@@ -1,4 +1,4 @@
-import type { ClipImageRequest, ClippedImage, ImageBounds, ImagePoint } from './model/image';
+import type { ClipPixelsRequest, ImageBounds, ImagePoint } from './model/image';
 
 const maximumCapturePixels = 4096 ** 2;
 
@@ -25,13 +25,13 @@ function getRegionPath(outline: readonly ImagePoint[]) {
   return path;
 }
 
-export async function clipImage({
+export function clipPixels({
   source,
   sourceBounds,
   outline,
   clipBounds,
   pixelsPerUnit = 1,
-}: ClipImageRequest): Promise<ClippedImage> {
+}: ClipPixelsRequest): HTMLCanvasElement {
   const image = document.createElement('canvas');
   const outputScale = Math.min(pixelsPerUnit, Math.sqrt(maximumCapturePixels / (clipBounds.width * clipBounds.height)));
   image.width = Math.max(1, Math.ceil(clipBounds.width * outputScale));
@@ -44,11 +44,5 @@ export async function clipImage({
   context.clip(getRegionPath(outline));
   context.drawImage(source, sourceBounds.x, sourceBounds.y, sourceBounds.width, sourceBounds.height);
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    image.toBlob((result) => {
-      if (result) resolve(result);
-      else reject(new Error('조각을 이미지로 변환하지 못했어요.'));
-    }, 'image/png');
-  });
-  return { blob, pixelWidth: image.width, pixelHeight: image.height };
+  return image;
 }
